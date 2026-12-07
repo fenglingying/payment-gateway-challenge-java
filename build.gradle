@@ -24,4 +24,7 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Spring Boot 3.1 ships a Byte Buddy version that predates newer JDKs. This lets
+    // Mockito-based tests run on JDK 27 as well as the required JDK 17.
+    jvmArgs '-Dnet.bytebuddy.experimental=true'
 }

@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Gateway 方案说明 · Checkout.com Assessment</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --surface: #ffffff;
+    --ink: #122033;
+    --muted: #5b6b82;
+    --line: #e2e8f2;
+    --brand: #0f766e;
+    --brand-dark: #0b4f4a;
+    --brand-soft: #e6f4f1;
+    --accent: #d97706;
+    --accent-soft: #fff4e0;
+    --danger: #b91c1c;
+    --danger-soft: #fdecec;
+    --ok: #047857;
+    --ok-soft: #e7f7ef;
+    --nav: #0b1220;
+    --nav-soft: #162033;
+    --code: #0f172a;
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(18, 32, 51, 0.07);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.9em;
+    background: #eef3f9;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+  }
+  pre {
+    margin: 14px 0 0;
+    padding: 18px 20px;
+    background: var(--code);
+    color: #e2e8f0;
+    border-radius: 12px;
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 13px;
+  }
+  pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 276px;
+    background: linear-gradient(180deg, var(--nav) 0%, #101a2c 100%);
+    color: #cbd5e1;
+    padding: 26px 20px 30px;
+    overflow-y: auto;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
+    color: #fff; font-weight: 800; font-size: 17px;
+    box-shadow: 0 6px 18px rgba(20, 184, 166, 0.28);
+  }
+  .brand-title { color: #fff; font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .brand-sub { color: #7f8ea6; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .sidebar nav { margin-top: 26px; }
+  .sidebar nav a {
+    display: block;
+    color: #aebcd0;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    margin-bottom: 2px;
+    border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    text-decoration: none;
+  }
+  .sidebar nav a.active {
+    background: rgba(20, 184, 166, 0.14);
+    color: #5eead4;
+    border-left-color: #2dd4bf;
+  }
+  .sidebar .nav-group {
+    color: #66758c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 18px 10px 7px;
+  }
+  .sidebar-meta {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px;
+    color: #7f8ea6;
+    line-height: 1.7;
+  }
+  .sidebar-meta strong { color: #cbd5e1; font-weight: 600; }
+
+  main {
+    margin-left: 276px;
+    width: calc(100% - 276px);
+    max-width: 1180px;
+    padding: 34px 46px 80px;
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 300px at 90% -10%, rgba(45, 212, 191, 0.28), transparent 60%),
+      linear-gradient(135deg, #0b1220 0%, #0f2a33 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 38px 42px 34px;
+    box-shadow: 0 22px 50px rgba(11, 18, 32, 0.24);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -70px; bottom: -120px;
+    width: 340px; height: 340px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 0 0 40px rgba(255,255,255,0.04), 0 0 0 80px rgba(255,255,255,0.03);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #5eead4; font-weight: 700; margin-bottom: 14px;
+  }
+  .eyebrow::before { content: ""; width: 24px; height: 2px; background: #2dd4bf; border-radius: 2px; }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 0;
+    max-width: 760px;
+    color: #b9c6d8;
+    font-size: 14.5px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #e6eef8;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    backdrop-filter: blur(6px);
+  }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf; }
+  .badge.warn .dot { background: #fbbf24; }
+  .badge.info .dot { background: #60a5fa; }
+
+  /* Sections */
+  section { margin-top: 42px; scroll-margin-top: 24px; }
+  .section-head {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .section-no {
+    flex: 0 0 auto;
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-size: 12px; font-weight: 800;
+    border: 1px solid #cce9e3;
+  }
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+  h3 { margin: 26px 0 10px; font-size: 16px; }
+  h4 { margin: 18px 0 8px; font-size: 14px; }
+  .lead { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .mini-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 19px;
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.04);
+  }
+  .mini-card h4 { margin: 0 0 6px; font-size: 13.5px; }
+  .mini-card p { margin: 0; color: var(--muted); font-size: 12.8px; }
+  .mini-card .icon {
+    width: 32px; height: 32px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: var(--brand-soft); color: var(--brand-dark);
+    font-size: 15px; margin-bottom: 10px;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+  th, td { padding: 11px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th {
+    background: #f7f9fc;
+    color: #41526b;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #fbfdff; }
+  td code { white-space: nowrap; }
+
+  /* Chips */
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--accent-soft); color: var(--accent); }
+  .chip.bad { background: var(--danger-soft); color: var(--danger); }
+  .chip.info { background: #e8f0ff; color: #1d4ed8; }
+
+  /* Callouts */
+  .callout {
+    border-left: 3px solid var(--brand);
+    background: linear-gradient(90deg, var(--brand-soft), #fbfefd);
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+    font-size: 13.2px;
+    color: #24504b;
+    margin: 16px 0;
+  }
+  .callout.warn {
+    border-left-color: var(--accent);
+    background: linear-gradient(90deg, var(--accent-soft), #fffdf8);
+    color: #7a4a08;
+  }
+  .callout.danger {
+    border-left-color: var(--danger);
+    background: linear-gradient(90deg, var(--danger-soft), #fffafa);
+    color: #7f1d1d;
+  }
+  .callout strong { font-weight: 700; }
+
+  /* Architecture */
+  .arch {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px; padding: 12px 0 4px;
+  }
+  .arch-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .arch-node {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 16px;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.05);
+    text-align: center;
+    min-width: 150px;
+  }
+  .arch-node small { display: block; color: var(--muted); font-weight: 400; font-size: 10.5px; margin-top: 2px; }
+  .arch-node.client { background: #0b1220; color: #fff; border-color: #0b1220; }
+  .arch-node.client small { color: #9fb0c8; }
+  .arch-node.controller { border-color: #bfdbfe; background: #eff6ff; }
+  .arch-node.service { border-color: #99f6e4; background: #ecfdf9; }
+  .arch-node.validator { border-color: #fde68a; background: #fffbeb; }
+  .arch-node.bank { border-color: #c7d2fe; background: #eef2ff; }
+  .arch-node.simulator { border-color: #ddd6fe; background: #f5f3ff; }
+  .arch-node.repo { border-color: #bae6fd; background: #f0f9ff; }
+  .arch-node.map { border-color: #e2e8f0; background: #f8fafc; }
+  .arch-arrow {
+    color: #94a3b8; font-size: 11px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; line-height: 1.2;
+  }
+  .arch-arrow .line { color: #cbd5e1; font-size: 17px; line-height: 1; }
+  .arch-branches {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .arch-branch {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: #f8fafc;
+    border: 1px dashed #dbe3ee;
+    border-radius: 12px;
+    padding: 12px 10px;
+  }
+  .arch-branch-label {
+    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #7c8ba1; font-weight: 700;
+  }
+
+  /* Steps */
+  .steps { list-style: none; counter-reset: step; margin: 8px 0 0; padding: 0; }
+  .steps li {
+    position: relative;
+    padding: 0 0 18px 44px;
+    counter-increment: step;
+    font-size: 13.5px;
+    color: #334155;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 28px; height: 28px;
+    border-radius: 9px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    border: 1px solid #cce9e3;
+    display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 800;
+  }
+  .steps li:not(:last-child)::after {
+    content: "";
+    position: absolute; left: 13.5px; top: 32px; bottom: 2px;
+    width: 1px; background: #dbe6ee;
+  }
+  .steps li strong { color: var(--ink); }
+
+  /* FAQ */
+  details {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 0 18px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.03);
+  }
+  details[open] { border-color: #bfe7df; }
+  summary {
+    cursor: pointer;
+    padding: 14px 0;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--ink);
+    list-style: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+";
+    color: var(--brand);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  details[open] summary::after { content: "−"; }
+  details .answer {
+    padding: 0 0 16px;
+    color: #475569;
+    font-size: 13px;
+    border-top: 1px solid #eef2f7;
+    padding-top: 12px;
+  }
+  details .answer p { margin: 0 0 8px; }
+  details .answer p:last-child { margin-bottom: 0; }
+
+  /* Misc */
+  .file-tree {
+    font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+    font-size: 12.2px;
+    line-height: 1.8;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .file-tree .dir { color: var(--brand-dark); font-weight: 700; }
+  .file-tree .muted { color: #94a3b8; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
+  .kpi {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.04);
+  }
+  .kpi .value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--brand-dark); }
+  .kpi .label { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .footer {
+    margin-top: 50px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: #8a98ab;
+    font-size: 11.5px;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .top-link {
+    position: fixed; right: 22px; bottom: 22px;
+    width: 40px; height: 40px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--nav); color: #fff;
+    box-shadow: 0 10px 24px rgba(11, 18, 32, 0.22);
+    font-size: 17px; z-index: 30;
+  }
+  .top-link:hover { text-decoration: none; background: var(--brand-dark); }
+
+  @media (max-width: 980px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      height: auto;
+      padding: 20px;
+    }
+    .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
+    .sidebar nav a { border-left: 0; border: 1px solid rgba(255,255,255,0.08); margin: 0; }
+    .sidebar .nav-group { width: 100%; margin: 10px 4px 2px; }
+    .sidebar-meta { display: none; }
+    main { margin-left: 0; width: 100%; padding: 22px 18px 60px; }
+    .hero { padding: 28px 22px; border-radius: 16px; }
+    .grid-2, .grid-3, .kpi-row { grid-template-columns: 1fr; }
+    .arch-branches { grid-template-columns: 1fr; }
+    .top-link { display: none; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .sidebar, .top-link { display: none; }
+    main { margin: 0; width: 100%; max-width: none; padding: 0; }
+    .hero { box-shadow: none; border-radius: 0; }
+    .card, .mini-card, details { box-shadow: none; break-inside: avoid; }
+    section { break-inside: avoid; }
+    a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PG</div>
+      <div>
+        <div class="brand-title">Payment Gateway</div>
+        <div class="brand-sub">Solution Brief</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-group">方案</div>
+      <a href="#overview">01 · 项目概览</a>
+      <a href="#requirements">02 · 需求对照</a>
+      <a href="#architecture">03 · 系统架构</a>
+      <a href="#api">04 · API 设计</a>
+      <a href="#flow">05 · 支付流程</a>
+      <a href="#validation">06 · 校验规则</a>
+      <a href="#errors">07 · 状态与错误</a>
+      <a href="#bank">08 · 银行模拟器</a>
+      <a href="#security">09 · 数据与安全</a>
+      <a href="#decisions">10 · 关键设计决策</a>
+      <a href="#testing">11 · 测试策略</a>
+      <a href="#running">12 · 运行与配置</a>
+      <a href="#roadmap">13 · 取舍与演进</a>
+      <a href="#faq">14 · 评审 FAQ</a>
+      <a href="#appendix">15 · 附录</a>
+    </nav>
+
+    <div class="sidebar-meta">
+      <strong>Commit</strong> 25170b9<br>
+      <strong>Stack</strong> Spring Boot 3.1.5 · Java 17<br>
+      <strong>Tests</strong> 56 passed · 0 failed<br>
+      <strong>Storage</strong> In-memory ConcurrentHashMap
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Checkout.com Engineering Assessment</div>
+      <h1>Payment Gateway<br>方案说明</h1>
+      <p>
+        一个基于 Spring Boot 的支付网关：校验商户支付请求，支持幂等键重试，调用模拟收单行，
+        保存支付结果，并通过 API 返回 <strong>Authorized / Declined / Rejected</strong> 三种结果。
+        本文档基于仓库当前代码、README、DESIGN.md、银行模拟器配置和测试结果整理。
+      </p>
+      <div class="badges">
+        <span class="badge"><span class="dot"></span>Spring Boot 3.1.5</span>
+        <span class="badge"><span class="dot"></span>Java 17</span>
+        <span class="badge"><span class="dot"></span>Gradle 8.2.1</span>
+        <span class="badge info"><span class="dot"></span>56 tests · 0 failures</span>
+        <span class="badge warn"><span class="dot"></span>In-memory storage</span>
+      </div>
+      <div class="callout" style="margin-top:20px;text-align:left;">
+        <strong>Demo 开场提示：</strong><code>idempotency_key</code> 不是 assessment 要求的字段，
+        而是本方案额外增加的幂等设计，并且本 API 将它设为<strong>必填</strong>。
+        演示或联调时请使用包含 <code>idempotency_key</code> 的完整请求，示例见下方 API 章节。
+      </div>
+    </header>
+
+    <!-- 01 Overview -->
+    <section id="overview">
+      <div class="section-head">
+        <div class="section-no">01</div>
+        <h2>项目概览</h2>
+      </div>
+      <p class="lead">
+        支付网关位于商户与收单行之间，负责请求校验、协议转换、结果落库和后续查询。
+        当前实现覆盖 assessment 的功能范围，并明确记录了非目标。
+      </p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <div class="icon">✓</div>
+          <h4>请求校验</h4>
+          <p>卡号、有效期、币种、金额、CVV 全部校验；错误一次性返回，非法请求不调用银行。</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon">⇄</div>
+          <h4>银行调用</h4>
+          <p>将请求转换为银行契约格式，调用 Mountebank 模拟器，映射授权/拒绝/故障结果。</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon">◈</div>
+          <h4>结果查询</h4>
+          <p>保存非敏感支付元数据，通过支付 ID 查询；仅返回卡号后四位，不返回完整卡号/CVV。</p>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="value">2</div><div class="label">对外 API 端点</div></div>
+        <div class="kpi"><div class="value">3</div><div class="label">支付结果状态</div></div>
+        <div class="kpi"><div class="value">56</div><div class="label">自动化测试</div></div>
+        <div class="kpi"><div class="value">0</div><div class="label">测试失败</div></div>
+      </div>
+
+      <div class="callout">
+        <strong>范围声明：</strong>当前阶段不实现商户认证、退款、部分捕获、Luhn 校验、
+        真实数据库、消息队列、分布式锁。幂等键已实现，但幂等记录仍保存在内存中；
+        这些取舍在 DESIGN.md 中有说明。
+      </div>
+    </section>
+
+    <!-- 02 Requirements -->
+    <section id="requirements">
+      <div class="section-head">
+        <div class="section-no">02</div>
+        <h2>需求对照</h2>
+      </div>
+      <p class="lead">对照官方 README 的字段规则和响应要求，逐项确认实现方式。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>官方要求</th><th>实现方式</th><th>状态</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>商户可以提交支付请求</td>
+              <td><code>POST /payment</code>，Controller → Service → BankClient</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>重复提交 / 重试需要幂等</td>
+              <td><code>idempotency_key</code> 必填；同 key 直接返回已存支付（200），不重复调用银行</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>卡号必填，14–19 位，仅数字</td>
+              <td><code>PaymentValidator.validateCardNumber()</code></td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>有效期月份 1–12，月份 + 年份组合在未来</td>
+              <td><code>YearMonth.of(...)</code> + <code>!expiry.isAfter(YearMonth.now(clock))</code></td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>币种必填，3 字符，最多 3 个币种</td>
+              <td>通过 <code>payment.currencies</code> 配置，默认 <code>GBP / USD / EUR</code>；大小写不敏感，统一转大写</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>金额必填，整数，最小货币单位</td>
+              <td><code>Integer</code>，拒绝小数、字符串和负数；<code>0</code> 允许</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>CVV 必填，3–4 位，仅数字</td>
+              <td><code>PaymentValidator.validateCvv()</code></td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>非法请求返回 Rejected，不调用银行</td>
+              <td>校验在银行调用之前；<code>InvalidPaymentException</code> → 400</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>银行返回 Authorized / Declined</td>
+              <td><code>BankPaymentResponse.authorized()</code> 映射为 <code>PaymentStatus</code></td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>可通过支付 ID 查询详情</td>
+              <td><code>GET /payment/{id}</code>，未知 ID 返回 404</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>不能返回完整卡号；仅返回后四位</td>
+              <td><code>card_number_last_four</code> 为 String，保留前导零</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>不需要真实数据库</td>
+              <td><code>ConcurrentHashMap</code> 作为 test double</td>
+              <td><span class="chip ok">符合</span></td>
+            </tr>
+            <tr>
+              <td>代码需要自动化测试</td>
+              <td>56 个测试，覆盖 validator / service / client / controller</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td>需要记录设计考虑和假设</td>
+              <td><code>DESIGN.md</code> + 本 HTML 方案说明</td>
+              <td><span class="chip ok">已实现</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 Architecture -->
+    <section id="architecture">
+      <div class="section-head">
+        <div class="section-no">03</div>
+        <h2>系统架构</h2>
+      </div>
+      <p class="lead">
+        典型的分层结构：Controller 负责 HTTP，Validator 负责规则，Service 负责编排，
+        BankClient 隔离银行协议，Repository 负责存储。
+      </p>
+
+      <div class="card">
+        <div class="arch">
+          <div class="arch-node client">Merchant / Client<small>HTTP JSON</small></div>
+          <div class="arch-arrow"><span class="line">↓</span>POST /payment · GET /payment/{id}</div>
+          <div class="arch-node controller">PaymentGatewayController<small>HTTP 边界 · 状态码</small></div>
+          <div class="arch-arrow"><span class="line">↓</span></div>
+          <div class="arch-node service">PaymentGatewayService<small>idempotency · validate · bank · persist</small></div>
+          <div class="arch-arrow"><span class="line">↓</span>依赖三个协作组件</div>
+          <div class="arch-branches">
+            <div class="arch-branch">
+              <div class="arch-branch-label">Validation</div>
+              <div class="arch-node validator">PaymentValidator<small>字段规则 · 跨字段有效期</small></div>
+            </div>
+            <div class="arch-branch">
+              <div class="arch-branch-label">Acquiring Bank</div>
+              <div class="arch-node bank">BankClient<small>RestTemplate · 10s timeout</small></div>
+              <div class="arch-arrow"><span class="line">↕</span></div>
+              <div class="arch-node simulator">Bank Simulator<small>Mountebank :8080</small></div>
+            </div>
+            <div class="arch-branch">
+              <div class="arch-branch-label">Storage</div>
+              <div class="arch-node repo">PaymentsRepository<small>add · get · getByIdempotencyKey</small></div>
+              <div class="arch-arrow"><span class="line">↕</span></div>
+              <div class="arch-node map">ConcurrentHashMap<small>UUID → Payment · 幂等查找 O(n)</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>分层职责</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>组件</th><th>职责</th><th>关键点</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>PaymentGatewayController</code></td>
+              <td>暴露 POST /payment、GET /payment/{id}</td>
+              <td>只处理 HTTP 输入输出，不包含业务规则</td>
+            </tr>
+            <tr>
+              <td><code>PaymentGatewayService</code></td>
+              <td>幂等检查、规范化、校验、调用银行、映射状态、保存结果</td>
+              <td>同 key 已存在时直接返回，不调用银行；per-key 锁处理并发重试</td>
+            </tr>
+            <tr>
+              <td><code>PaymentValidator</code></td>
+              <td>校验卡号、有效期、币种、金额、CVV、幂等键</td>
+              <td>一次收集全部错误；跨字段有效期判断</td>
+            </tr>
+            <tr>
+              <td><code>BankClient</code></td>
+              <td>封装收单行 HTTP 协议</td>
+              <td>RestTemplate、10 秒连接/读取超时、异常转换</td>
+            </tr>
+            <tr>
+              <td><code>PaymentsRepository</code></td>
+              <td>保存和读取支付结果；按 UUID 或幂等键查询</td>
+              <td>ConcurrentHashMap；幂等查找遍历 values，内存 test double</td>
+            </tr>
+            <tr>
+              <td><code>CommonExceptionHandler</code></td>
+              <td>统一异常到 HTTP 响应的映射</td>
+              <td>400 返回 status / code / message / errors；404 / 502 不含 status</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>代码结构</h3>
+      <div class="file-tree">
+<span class="dir">src/main/java/com/checkout/payment/gateway/</span>
+├── PaymentGatewayApplication.java
+├── configuration/
+│   └── ApplicationConfiguration.java        <span class="muted">Clock + RestTemplate + 超时</span>
+├── controller/
+│   └── PaymentGatewayController.java
+├── service/
+│   ├── PaymentGatewayService.java
+│   └── PaymentProcessingResult.java          <span class="muted">payment + idempotentReplay</span>
+├── validation/
+│   └── PaymentValidator.java
+├── client/
+│   ├── BankClient.java
+│   ├── BankPaymentRequest.java              <span class="muted">record，toString 掩码</span>
+│   └── BankPaymentResponse.java             <span class="muted">record，忽略未知字段</span>
+├── repository/
+│   └── PaymentsRepository.java
+├── model/
+│   ├── PostPaymentRequest.java
+│   ├── PostPaymentResponse.java             <span class="muted">POST 响应 DTO，仅包含公开字段</span>
+│   ├── GetPaymentResponse.java              <span class="muted">GET 响应 DTO，仅包含公开字段</span>
+│   ├── PaymentData.java                     <span class="muted">Repository 存储模型，含授权码和幂等键</span>
+│   └── ErrorResponse.java                   <span class="muted">code / message / errors；400 另含 status</span>
+├── exception/
+│   ├── CommonExceptionHandler.java
+│   ├── InvalidPaymentException.java
+│   ├── BankCommunicationException.java
+│   └── EventProcessingException.java
+└── enums/
+    ├── PaymentStatus.java                   <span class="muted">AUTHORIZED / DECLINED / REJECTED</span>
+    └── ErrorCode.java                       <span class="muted">稳定的机器可读错误码</span>
+      </div>
+    </section>
+
+    <!-- 04 API -->
+    <section id="api">
+      <div class="section-head">
+        <div class="section-no">04</div>
+        <h2>API 设计</h2>
+      </div>
+      <p class="lead">两个端点：创建支付、按 ID 查询。请求与响应字段统一使用 snake_case。</p>
+
+      <h3>POST /payment</h3>
+      <div class="grid-2">
+        <div>
+          <h4>请求示例</h4>
+          <pre><code>{
+  "card_number": "1234567890123451",
+  "expiry_month": 12,
+  "expiry_year": 2030,
+  "currency": "GBP",
+  "amount": 1050,
+  "cvv": "123",
+  "idempotency_key": "merchant-order-123"
+}</code></pre>
+        </div>
+        <div>
+          <h4>成功响应 · 201 Created（首次）</h4>
+          <pre><code>{
+  "id": "ca15a082-67ff-4cb5-b6c7-155a79e431d8",
+  "status": "Authorized",
+  "card_number_last_four": "3451",
+  "expiry_month": 12,
+  "expiry_year": 2030,
+  "currency": "GBP",
+  "amount": 1050
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>幂等重放：</strong>同一个 <code>idempotency_key</code> 再次请求时返回
+        <code>200 OK</code> 和相同的支付 <code>id</code>，不会再次调用银行；只有新的 key
+        才会创建新支付并返回 <code>201 Created</code>。
+      </div>
+
+      <div class="callout">
+        <strong>后四位使用 String：</strong>如果卡号以 <code>0123</code> 结尾，返回 <code>"0123"</code>
+        而不是 <code>123</code>，避免前导零丢失。这是对“Last four card digits”更准确的表达。
+      </div>
+
+      <h3>GET /payment/{id}</h3>
+      <pre><code>GET /payment/ca15a082-67ff-4cb5-b6c7-155a79e431d8
+
+200 OK
+{
+  "id": "ca15a082-67ff-4cb5-b6c7-155a79e431d8",
+  "status": "Authorized",
+  "card_number_last_four": "3451",
+  "expiry_month": 12,
+  "expiry_year": 2030,
+  "currency": "GBP",
+  "amount": 1050
+}</code></pre>
+
+      <h3>请求字段</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>规则</th></tr></thead>
+          <tbody>
+            <tr><td><code>card_number</code></td><td>string</td><td>必填，14–19 位，仅数字；会 trim</td></tr>
+            <tr><td><code>expiry_month</code></td><td>integer</td><td>必填，1–12</td></tr>
+            <tr><td><code>expiry_year</code></td><td>integer</td><td>必填，与月份组合必须严格晚于当前月</td></tr>
+            <tr><td><code>currency</code></td><td>string</td><td>必填，3 字符，需在 <code>payment.currencies</code> 配置中；默认 GBP / USD / EUR；大小写不敏感</td></tr>
+            <tr><td><code>amount</code></td><td>integer</td><td>必填，非负整数，最小货币单位；<code>0</code> 允许；拒绝小数和字符串</td></tr>
+            <tr><td><code>cvv</code></td><td>string</td><td>必填，3–4 位，仅数字；会 trim</td></tr>
+            <tr><td><code>idempotency_key</code></td><td>string</td><td>必填，非空，最多 255 字符；会 trim；兼容 <code>idempotencyKey</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>响应字段</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>UUID，用于后续查询</td></tr>
+            <tr><td><code>status</code></td><td><code>Authorized</code> 或 <code>Declined</code></td></tr>
+            <tr><td><code>card_number_last_four</code></td><td>卡号后四位，String，保留前导零</td></tr>
+            <tr><td><code>expiry_month</code> / <code>expiry_year</code></td><td>有效期</td></tr>
+            <tr><td><code>currency</code></td><td>规范化后的币种</td></tr>
+            <tr><td><code>amount</code></td><td>最小货币单位金额</td></tr>
+            <tr><td><code>idempotency_key</code></td><td>请求字段，仅内部保存，不在响应中暴露</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>HTTP 状态码</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>状态码</th><th>场景</th><th>响应体</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chip ok">201</span></td><td>新支付已发送银行并得到 Authorized / Declined</td><td>支付详情</td></tr>
+            <tr><td><span class="chip ok">200</span></td><td>相同 <code>idempotency_key</code> 重放</td><td>已存支付详情，相同 <code>id</code></td></tr>
+            <tr><td><span class="chip warn">400</span></td><td>字段校验失败、请求体格式错误、非法 UUID</td><td><code>status / code / message / errors</code></td></tr>
+            <tr><td><span class="chip info">404</span></td><td>支付 ID 不存在</td><td><code>code / message / errors</code>（无 <code>status</code>）</td></tr>
+            <tr><td><span class="chip bad">502</span></td><td>银行超时、连接失败、非 2xx、响应无效</td><td><code>code / message / errors</code>（无 <code>status</code>）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 05 Flow -->
+    <section id="flow">
+      <div class="section-head">
+        <div class="section-no">05</div>
+        <h2>支付流程</h2>
+      </div>
+      <p class="lead">从收到请求到返回结果，核心路径如下。</p>
+
+      <div class="card">
+        <ol class="steps">
+          <li><strong>接收请求：</strong>Spring MVC 将 JSON 反序列化为 <code>PostPaymentRequest</code>；格式错误由异常处理器返回 400。</li>
+          <li><strong>规范化：</strong>Service 对卡号、CVV 做 trim，对币种做 trim + 大写，避免大小写和首尾空格影响校验。</li>
+          <li><strong>校验：</strong><code>PaymentValidator</code> 收集全部字段错误；有错误则抛出 <code>InvalidPaymentException</code>，返回 400，不调用银行。</li>
+          <li><strong>幂等检查：</strong>先按 <code>idempotency_key</code> 查询；已存在则直接返回已存支付（200），不调用银行。并发同 key 请求由 per-key 锁串行化，并在锁内二次检查。</li>
+          <li><strong>构造银行请求：</strong>将 <code>expiry_month + expiry_year</code> 格式化为 <code>MM/YYYY</code>，连同卡号、币种、金额、CVV 发送到银行。</li>
+          <li><strong>调用银行：</strong><code>RestTemplate</code> POST 到 <code>bank.url</code>，连接和读取超时均为 10 秒。</li>
+          <li><strong>映射结果：</strong><code>authorized = true</code> → <code>Authorized</code>；否则 <code>Declined</code>。</li>
+          <li><strong>构造响应：</strong>生成 UUID，截取卡号后四位，保存有效期、币种、金额和银行授权码。</li>
+          <li><strong>落库并返回：</strong>写入 <code>ConcurrentHashMap</code> 并保存幂等键，首次请求返回 201 和支付详情；后续同 key 请求返回 200。</li>
+          <li><strong>银行故障：</strong>超时、连接失败、非 2xx、空响应或缺少 <code>authorized</code> 字段 → 502，且不落库。</li>
+        </ol>
+      </div>
+
+      <h3>分支结果</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>条件</th><th>网关状态</th><th>HTTP</th><th>是否落库</th></tr></thead>
+          <tbody>
+            <tr><td>校验失败</td><td>Rejected</td><td>400</td><td>否</td></tr>
+            <tr><td>同 idempotency_key 已存在</td><td>沿用已存状态</td><td>200</td><td>已存在</td></tr>
+            <tr><td>银行返回 authorized=true</td><td>Authorized</td><td>201</td><td>是</td></tr>
+            <tr><td>银行返回 authorized=false</td><td>Declined</td><td>201</td><td>是</td></tr>
+            <tr><td>银行 503 / 超时 / 连接失败</td><td>—</td><td>502</td><td>否</td></tr>
+            <tr><td>银行 200 但响应无效</td><td>—</td><td>502</td><td>否</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06 Validation -->
+    <section id="validation">
+      <div class="section-head">
+        <div class="section-no">06</div>
+        <h2>校验规则</h2>
+      </div>
+      <p class="lead">所有规则集中在 <code>PaymentValidator</code>，便于单元测试和复用。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>规则</th><th>错误消息示例</th></tr></thead>
+          <tbody>
+            <tr><td><code>card_number</code></td><td>非空；14–19 字符；仅 <code>\d</code></td><td><code>card_number must be between 14 and 19 characters long</code></td></tr>
+            <tr><td><code>expiry_month</code></td><td>非空；1–12</td><td><code>expiry_month must be between 1 and 12</code></td></tr>
+            <tr><td><code>expiry_year</code></td><td>非空；月份 + 年份严格晚于当前月</td><td><code>expiry date must be in the future</code></td></tr>
+            <tr><td><code>currency</code></td><td>非空；3 字符；在配置的 ISO 币种中（默认 GBP / USD / EUR，最多 3 个）</td><td><code>currency must be one of GBP, USD, EUR</code></td></tr>
+            <tr><td><code>amount</code></td><td>非空；&gt;= 0；整数</td><td><code>amount must be greater than or equal to 0</code></td></tr>
+            <tr><td><code>cvv</code></td><td>非空；3–4 字符；仅数字</td><td><code>cvv must be between 3 and 4 characters long</code></td></tr>
+            <tr><td><code>idempotency_key</code></td><td>非空；最多 255 字符</td><td><code>idempotency_key is required</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h4 style="margin-top:0;">多错误一次性返回</h4>
+          <p style="color:var(--muted);font-size:13px;margin:0 0 10px;">
+            校验器不会遇到第一个错误就停止，而是收集全部错误，减少商户往返次数。
+          </p>
+          <pre><code>{
+  "status": "Rejected",
+  "code": "VALIDATION_ERROR",
+  "message": "Payment request is invalid",
+  "errors": [
+    "card_number is required",
+    "currency is required",
+    "cvv is required"
+  ]
+}</code></pre>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">有效期语义</h4>
+          <p style="color:var(--muted);font-size:13px;margin:0;">
+            当前实现要求月份 + 年份组合<strong>严格晚于当前月</strong>，因此当前月会被拒绝。
+            这匹配需求中的 “must be in the future”。卡行业通常认为卡在当月月底前仍有效，
+            如果业务更看重行业惯例，可将判断改为 <code>isBefore</code> 并同步测试。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 Errors -->
+    <section id="errors">
+      <div class="section-head">
+        <div class="section-no">07</div>
+        <h2>状态与错误处理</h2>
+      </div>
+      <p class="lead">三种业务状态 + 主要 HTTP 结果；400 使用 <code>Rejected</code>，404 / 502 不返回支付状态。</p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <div class="icon" style="background:var(--ok-soft);color:var(--ok);">A</div>
+          <h4>Authorized</h4>
+          <p>银行授权成功。首次支付保存并返回 201；同 key 重放返回 200。</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon" style="background:var(--accent-soft);color:var(--accent);">D</div>
+          <h4>Declined</h4>
+          <p>银行拒绝授权。支付记录仍保存，首次返回 201，状态为 Declined；同 key 重放返回 200。</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon" style="background:var(--danger-soft);color:var(--danger);">R</div>
+          <h4>Rejected</h4>
+          <p>网关本地校验失败。不调用银行，不落库，返回 400。</p>
+        </div>
+      </div>
+
+      <h3>错误响应示例</h3>
+      <div class="grid-2">
+        <div>
+          <h4>400 · 校验失败</h4>
+          <pre><code>{
+  "status": "Rejected",
+  "code": "VALIDATION_ERROR",
+  "message": "Payment request is invalid",
+  "errors": [
+    "card_number must be between 14 and 19 characters long"
+  ]
+}</code></pre>
+        </div>
+        <div>
+          <h4>400 · 请求体格式错误</h4>
+          <pre><code>{
+  "status": "Rejected",
+  "code": "MALFORMED_REQUEST",
+  "message": "Malformed request body",
+  "errors": [
+    "request body is malformed or contains invalid field types"
+  ]
+}</code></pre>
+        </div>
+        <div>
+          <h4>404 · 支付不存在</h4>
+          <pre><code>{
+  "code": "PAYMENT_NOT_FOUND",
+  "message": "Payment not found",
+  "errors": []
+}</code></pre>
+        </div>
+        <div>
+          <h4>502 · 银行故障</h4>
+          <pre><code>{
+  "code": "BANK_COMMUNICATION_ERROR",
+  "message": "Unable to process payment with the acquiring bank",
+  "errors": []
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>错误响应结构：</strong>400 返回
+        <code>status / code / message / errors</code>，其中 <code>status</code> 为 <code>Rejected</code>；
+        404 / 502 只返回 <code>code / message / errors</code>，因为二者不是支付结果。
+        <code>errors</code> 始终是数组，没有字段级错误时为空；<code>code</code> 是稳定的机器可读错误码。
+      </div>
+
+      <h3>错误码</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th><code>status</code></th><th><code>code</code></th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td><code>Rejected</code></td><td><code>VALIDATION_ERROR</code> / <code>MALFORMED_REQUEST</code> / <code>INVALID_PAYMENT_ID</code></td></tr>
+            <tr><td>404</td><td>省略</td><td><code>PAYMENT_NOT_FOUND</code></td></tr>
+            <tr><td>502</td><td>省略</td><td><code>BANK_COMMUNICATION_ERROR</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 08 Bank -->
+    <section id="bank">
+      <div class="section-head">
+        <div class="section-no">08</div>
+        <h2>银行模拟器</h2>
+      </div>
+      <p class="lead">
+        模拟器由 Mountebank 提供，端口 8080，唯一路由为 <code>POST /payments</code>。
+        它根据卡号最后一位决定响应。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>卡号最后一位</th><th>模拟器响应</th><th>网关结果</th></tr></thead>
+          <tbody>
+            <tr><td><code>1 / 3 / 5 / 7 / 9</code></td><td>200，<code>authorized: true</code> + 随机授权码</td><td><span class="chip ok">201 Authorized</span></td></tr>
+            <tr><td><code>2 / 4 / 6 / 8</code></td><td>200，<code>authorized: false</code></td><td><span class="chip warn">201 Declined</span></td></tr>
+            <tr><td><code>0</code></td><td>503 Service Unavailable</td><td><span class="chip bad">502 Bad Gateway</span></td></tr>
+            <tr><td>缺少必填字段</td><td>400 Bad Request</td><td><span class="chip bad">502</span>（正常请求不会触发）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>银行请求格式</h3>
+      <pre><code>{
+  "card_number": "1234567890123451",
+  "expiry_date": "12/2030",
+  "currency": "GBP",
+  "amount": 1050,
+  "cvv": "123"
+}</code></pre>
+
+      <div class="callout">
+        <strong>为什么 0 返回 502 而不是 503？</strong>
+        503 表示“网关自身不可用”；502 表示“网关正常，但上游银行失败”。
+        故障发生在银行模拟器，所以 502 更符合语义。该场景不会落库。
+      </div>
+    </section>
+
+    <!-- 09 Security -->
+    <section id="security">
+      <div class="section-head">
+        <div class="section-no">09</div>
+        <h2>数据与安全</h2>
+      </div>
+      <p class="lead">支付网关的核心合规要求：不保存、不返回完整卡号和 CVV。</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="margin-top:0;color:var(--ok);">保存的内容</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>支付 UUID</li>
+            <li>状态（Authorized / Declined）</li>
+            <li>卡号后四位（String）</li>
+            <li>有效期月份 / 年份</li>
+            <li>币种、金额</li>
+            <li>银行授权码（内部字段，不对外暴露）</li>
+            <li>幂等键（内部字段，不对外暴露）</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;color:var(--danger);">不保存 / 不返回的内容</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>完整卡号（PAN）</li>
+            <li>CVV</li>
+            <li>银行授权码和幂等键不进入 API 响应</li>
+            <li>完整卡号和 CVV 不进入日志</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>安全措施</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>措施</th><th>实现</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>响应隐藏授权码</td>
+              <td><code>PostPaymentResponse</code> / <code>GetPaymentResponse</code> 不包含 <code>bankAuthorizationCode</code> / <code>idempotencyKey</code>；这些字段只存在于 <code>PaymentData</code>，POST 和 GET 测试均验证不存在</td>
+            </tr>
+            <tr>
+              <td>日志掩码</td>
+              <td><code>PostPaymentRequest.toString()</code> 与 <code>BankPaymentRequest.toString()</code> 隐藏卡号和 CVV</td>
+            </tr>
+            <tr>
+              <td>不持久化敏感数据</td>
+              <td>Repository 只保存 <code>PaymentData</code>，其中只有后四位、授权码和幂等键；完整卡号与 CVV 不落库</td>
+            </tr>
+            <tr>
+              <td>错误不回显输入</td>
+              <td>错误响应只包含规则消息，不包含卡号/CVV</td>
+            </tr>
+            <tr>
+              <td>严格数值类型</td>
+              <td>关闭 Jackson 标量强转，字符串金额被拒绝</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <strong>非目标：</strong>当前没有商户认证、TLS、限流、请求签名、审计日志。
+        这些在生产支付网关中是必须的，但不在本阶段 assessment 范围内。
+      </div>
+    </section>
+
+    <!-- 10 Decisions -->
+    <section id="decisions">
+      <div class="section-head">
+        <div class="section-no">10</div>
+        <h2>关键设计决策</h2>
+      </div>
+      <p class="lead">这些取舍决定了当前实现的边界，也是 code review 中最常被追问的部分。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>决策</th><th>原因</th><th>代价 / 边界</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>后四位用 <code>String</code></td>
+              <td>保留前导零，例如 <code>"0123"</code> 不会变成 <code>123</code></td>
+              <td>响应字段类型从 number 变为 string</td>
+            </tr>
+            <tr>
+              <td>有效期严格晚于当前月</td>
+              <td>匹配需求 “must be in the future”</td>
+              <td>与“当月月底前仍有效”的行业惯例不同；可配置</td>
+            </tr>
+            <tr>
+              <td>注入 <code>Clock</code></td>
+              <td>生产使用 <code>Clock.systemDefaultZone()</code>；validator / service 测试使用固定时钟，月末边界可复现</td>
+              <td>时区仍由服务器默认时区决定；跨时区部署时应显式配置业务时区</td>
+            </tr>
+            <tr>
+              <td>手动校验器</td>
+              <td>跨字段有效期、一次收集全部错误、易测试</td>
+              <td>字段增多时需维护更多代码；可考虑 Bean Validation + 自定义注解</td>
+            </tr>
+            <tr>
+              <td>严格数值类型</td>
+              <td>金额必须是 JSON number，拒绝字符串金额</td>
+              <td>数字卡号仍会被 Jackson 转成 String，严格性不完全对称</td>
+            </tr>
+            <tr>
+              <td>银行故障 → 502 且不落库</td>
+              <td>上游失败不是支付结果，避免保存无效记录</td>
+              <td>如果银行已授权但响应丢失，同 key 重试仍无法命中本地记录；需要银行侧幂等或对账</td>
+            </tr>
+            <tr>
+              <td>内存 Repository</td>
+              <td>题目明确允许 test double，保持简单</td>
+              <td>重启丢失、多实例不共享、无 TTL；幂等记录同样会丢失</td>
+            </tr>
+            <tr>
+              <td>幂等键 + per-key 锁</td>
+              <td>同 key 快速返回已存结果；并发重试串行化，银行最多调用一次</td>
+              <td>本地幂等只覆盖已落库结果；响应丢失场景仍需银行侧幂等/对账</td>
+            </tr>
+            <tr>
+              <td>统一错误结构</td>
+              <td>400 返回 <code>status / code / message / errors</code>；404 / 502 仅返回 <code>code / message / errors</code></td>
+              <td>尚未采用 RFC 7807；错误码需要长期维护</td>
+            </tr>
+            <tr>
+              <td>不做 Luhn</td>
+              <td>需求只要求长度和数字格式；模拟器测试卡号未必满足 Luhn</td>
+              <td>生产应增加 Luhn / BIN 校验</td>
+            </tr>
+            <tr>
+              <td>可配置币种列表</td>
+              <td>需求只限制最多 3 个 ISO 币种，不指定具体币种；默认 GBP / USD / EUR</td>
+              <td>通过 <code>payment.currencies</code> / <code>PAYMENT_CURRENCIES</code> 覆盖；最多 3 个</td>
+            </tr>
+            <tr>
+              <td>Declined 返回 201</td>
+              <td>支付记录已创建，授权结果是资源状态</td>
+              <td>部分 API 设计偏好 200；可讨论</td>
+            </tr>
+            <tr>
+              <td>授权码保存但不暴露</td>
+              <td>便于对账，同时不违反响应字段要求</td>
+              <td>已拆分：<code>PaymentData</code> 保存内部字段，<code>PostPaymentResponse</code> / <code>GetPaymentResponse</code> 仅用于 API</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11 Testing -->
+    <section id="testing">
+      <div class="section-head">
+        <div class="section-no">11</div>
+        <h2>测试策略</h2>
+      </div>
+      <p class="lead">
+        测试不依赖 Docker，银行通过 mock 隔离；覆盖校验、服务编排、银行协议和 HTTP 端点。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>测试类</th><th>数量</th><th>覆盖重点</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>PaymentValidatorTest</code></td>
+              <td>25</td>
+              <td>必填、长度边界、数字格式、有效期、幂等键、币种配置、多错误聚合</td>
+            </tr>
+            <tr>
+              <td><code>PaymentGatewayServiceTest</code></td>
+              <td>10</td>
+              <td>授权/拒绝映射、后四位前导零、银行请求格式、规范化、非法请求不调用银行、幂等重放、查询</td>
+            </tr>
+            <tr>
+              <td><code>BankClientTest</code></td>
+              <td>7</td>
+              <td>请求 JSON 契约、授权/拒绝映射、500/503、空响应、缺少 authorized、toString 掩码</td>
+            </tr>
+            <tr>
+              <td><code>PaymentGatewayControllerTest</code></td>
+              <td>14</td>
+              <td>创建/查询、200 幂等重放、404 文案、非法 UUID、缺失 body、字符串金额、Declined、400/502 结构、授权码隐藏</td>
+            </tr>
+            <tr>
+              <td><strong>合计</strong></td>
+              <td><strong>56</strong></td>
+              <td><span class="chip ok">0 failures</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>运行测试</h3>
+      <pre><code>./gradlew test</code></pre>
+
+      <div class="callout">
+        <strong>JDK 兼容性：</strong>Spring Boot 3.1.5 自带的 Byte Buddy 版本早于较新的 JDK。
+        测试任务加入 <code>-Dnet.bytebuddy.experimental=true</code>，使 Mockito 测试在 JDK 27 下也能运行，
+        同时保持 JDK 17 兼容。
+      </div>
+
+      <h3>测试缺口（可作为后续补强）</h3>
+      <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+        <li>银行 4xx、200 但 JSON 非法、真实超时/连接失败</li>
+        <li>银行失败时验证 Repository 确实没有写入</li>
+        <li>非法/超大 <code>expiry_year</code>、<code>null</code> 请求体、未知字段、错误 Content-Type</li>
+        <li>并发同 key 请求、同 key 不同 payload 的冲突策略</li>
+        <li>银行已处理但响应丢失时的对账 / 补偿流程</li>
+        <li>覆盖率报告、CI、静态检查（Checkstyle / Spotless）</li>
+      </ul>
+    </section>
+
+    <!-- 12 Running -->
+    <section id="running">
+      <div class="section-head">
+        <div class="section-no">12</div>
+        <h2>运行与配置</h2>
+      </div>
+      <p class="lead">本地运行需要 JDK 17 和 Docker；测试不需要 Docker。</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="margin-top:0;">启动步骤</h4>
+          <pre><code># 1. 启动银行模拟器
+docker compose up -d
+
+# 2. 启动网关（默认 8090）
+./gradlew bootRun
+
+# 3. Swagger UI
+open http://localhost:8090/swagger-ui/index.html</code></pre>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">调用示例</h4>
+          <pre><code>curl -X POST http://localhost:8090/payment \
+  -H "Content-Type: application/json" \
+  -d '{
+    "card_number": "1234567890123451",
+    "expiry_month": 12,
+    "expiry_year": 2030,
+    "currency": "GBP",
+    "amount": 1050,
+    "cvv": "123",
+    "idempotency_key": "merchant-order-123"
+  }'
+
+# 相同请求体 + 相同 idempotency_key → 200 OK，返回相同 id
+curl http://localhost:8090/payment/{id}</code></pre>
+        </div>
+      </div>
+
+      <h3>配置项</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>配置</th><th>默认值</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>server.port</code></td><td><code>8090</code></td><td>网关端口；可通过环境变量覆盖</td></tr>
+            <tr><td><code>bank.url</code></td><td><code>http://localhost:8080/payments</code></td><td>银行模拟器地址；支持 <code>BANK_URL</code></td></tr>
+            <tr><td><code>payment.currencies</code></td><td><code>GBP,USD,EUR</code></td><td>支持的 ISO 币种，最多 3 个；支持 <code>PAYMENT_CURRENCIES</code></td></tr>
+            <tr><td>连接超时</td><td><code>10000 ms</code></td><td><code>ApplicationConfiguration</code> 中配置</td></tr>
+            <tr><td>读取超时</td><td><code>10000 ms</code></td><td>同上</td></tr>
+            <tr><td><code>springdoc.*</code></td><td><code>true</code></td><td>启用 Swagger UI 和 OpenAPI 文档</td></tr>
+            <tr><td><code>allow-coercion-of-scalars</code></td><td><code>false</code></td><td>拒绝字符串金额等标量强转</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 13 Roadmap -->
+    <section id="roadmap">
+      <div class="section-head">
+        <div class="section-no">13</div>
+        <h2>取舍与生产化演进</h2>
+      </div>
+      <p class="lead">
+        当前实现以 assessment 范围为目标，保持简单。下面是如果继续演进，优先会做的事。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>优先级</th><th>演进项</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="chip bad">P0</span></td>
+              <td>幂等记录持久化 + 唯一约束</td>
+              <td>当前幂等索引在内存中，重启或多实例下会失效</td>
+            </tr>
+            <tr>
+              <td><span class="chip bad">P0</span></td>
+              <td>银行侧幂等 / 响应丢失后的对账</td>
+              <td>本地幂等只能覆盖已落库结果；银行已处理但响应丢失时仍可能重复扣款</td>
+            </tr>
+            <tr>
+              <td><span class="chip bad">P0</span></td>
+              <td>真实数据库 + TTL + 多实例共享</td>
+              <td>内存 Map 重启丢失、无法水平扩展</td>
+            </tr>
+            <tr>
+              <td><span class="chip warn">P1</span></td>
+              <td>进一步对齐 RFC 7807 / 错误码文档</td>
+              <td>当前 400 已返回 status / code / message / errors，404 / 502 仅返回 code / message / errors；还不是标准 Problem Details</td>
+            </tr>
+            <tr>
+              <td><span class="chip warn">P1</span></td>
+              <td>JDK 17 toolchain / <code>options.release</code></td>
+              <td>保证 API 级别也兼容 JDK 17，而不仅是语法级别</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>补 <code>Location</code> 头</td>
+              <td>提升 REST 语义；404 文案已统一为 Payment not found</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>区分银行 4xx / 5xx</td>
+              <td>4xx 通常不可重试，5xx/超时才适合 502</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>严格卡号类型 / 未知字段策略</td>
+              <td>当前数字卡号仍被接受，与严格类型声明不完全一致</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>可观测性：Actuator、指标、追踪、审计日志</td>
+              <td>生产环境需要监控银行失败率、延迟和支付状态</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>CI、覆盖率、Checkstyle/Spotless</td>
+              <td>把测试和格式检查固化到流水线</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>清理 <code>notes</code> 本地路径、改进 commit message</td>
+              <td>仓库卫生和可维护性</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <strong>最重要的边界：</strong>当前已实现本地幂等键，但“银行失败不落库”仍不等于“可以安全重试”。
+        如果银行已经授权但响应在网络上丢失，本地没有记录，同 key 重试仍会再次调用银行。
+        真正安全的方案还需要银行侧幂等（把 key 传给支持去重的收单行），或保存 in-flight/unknown
+        状态并与银行对账。
+      </div>
+    </section>
+
+    <!-- 14 FAQ -->
+    <section id="faq">
+      <div class="section-head">
+        <div class="section-no">14</div>
+        <h2>设计评审 FAQ</h2>
+      </div>
+      <p class="lead">Code review 中最容易被问到的几个问题，以及建议的回答方向。</p>
+
+      <details>
+        <summary>为什么 Declined 也返回 201？</summary>
+        <div class="answer">
+          <p>因为支付记录已经创建，授权结果是资源的一个状态字段。201 表示“资源已创建”，
+          并不表示“支付成功”。如果团队更倾向把 Declined 视为非创建结果，可以改为 200，
+          但需要同步 API 契约。幂等重放因为没有创建新资源，所以返回 200。无论哪种，
+          建议补 <code>Location: /payment/{id}</code>。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>幂等键如何工作？银行超时后重试安全吗？</summary>
+        <div class="answer">
+          <p><code>idempotency_key</code> 必填。首次请求落库后，同 key 再次请求会直接返回已存记录和
+          相同 <code>id</code>（<code>200 OK</code>），不会再次调用银行；只有新 key 才创建新支付并
+          返回 <code>201 Created</code>。服务层使用 per-key 锁串行化并发同 key 请求，并在锁内二次检查。</p>
+          <p>但它不能覆盖“银行已处理、响应丢失”的情况：本地没有记录，同 key 重试仍会调用银行。
+          生产方案还需要银行侧幂等（把 key 传给支持去重的收单行），或保存 in-flight/unknown 状态并对账。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么幂等重放返回 200，而不是 201？</summary>
+        <div class="answer">
+          <p><code>201 Created</code> 表示本次请求创建了新资源；幂等重放没有创建新支付，只是返回已有资源，
+          所以使用 <code>200 OK</code> 更准确。新支付仍然返回 <code>201 Created</code>，两者都返回相同的
+          支付详情。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么用内存 Map，而不是数据库？</summary>
+        <div class="answer">
+          <p>官方 README 明确说不需要真实存储引擎，允许使用 sample code 中的 test double repository。
+          <code>ConcurrentHashMap</code> 简单、线程安全，足以验证流程。代价是重启丢失、多实例不共享、
+          没有 TTL；生产化时替换为数据库即可。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么当前月过期卡会被拒绝？</summary>
+        <div class="answer">
+          <p>需求写的是“月份 + 年份组合必须在未来”，当前月不是未来，所以严格拒绝。
+          卡行业通常认为卡在当月月底前仍有效；如果业务更看重行业惯例，把
+          <code>!expiry.isAfter(YearMonth.now(clock))</code> 改为 <code>expiry.isBefore(YearMonth.now(clock))</code>
+          即可，并同步测试和文档。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么后四位用 String？</summary>
+        <div class="answer">
+          <p>为了保留前导零。卡号 <code>1234567890120123</code> 的后四位是 <code>0123</code>，
+          如果用 <code>int</code> 会变成 <code>123</code>，不符合“Last four card digits”。
+          代价是响应字段类型为 string，需要同步 API 文档和测试。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么手动写校验器，不用 Bean Validation？</summary>
+        <div class="answer">
+          <p>这里需要跨字段判断“月份 + 年份在未来”，并且希望一次返回全部错误。
+          手动校验器逻辑直观、容易单测，对 6 个字段来说成本很低。Bean Validation 也能做，
+          但跨字段仍需自定义注解，收益不明显。字段规模变大后可以再迁移。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么银行故障返回 502，而不是 503？</summary>
+        <div class="answer">
+          <p>503 表示网关自身不可用；502 表示网关正常但上游失败。故障发生在收单行/模拟器，
+          所以 502 更准确。当前实现还会把银行 4xx 也映射为 502，生产化时可以区分：
+          5xx/超时 → 502，4xx → 500/502 且标记为不可重试。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>为什么不做 Luhn 校验？</summary>
+        <div class="answer">
+          <p>需求只要求卡号长度 14–19 和仅数字，没有要求 Luhn。模拟器的测试卡号也未必满足 Luhn，
+          加上校验反而可能让演示失败。生产支付网关应该增加 Luhn、BIN、卡组织识别等校验。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>如何保证 JDK 17 兼容？</summary>
+        <div class="answer">
+          <p>当前 <code>sourceCompatibility = '17'</code> 只限制语言特性，不限制可调用的 JDK API。
+          更稳妥的做法是使用 Gradle toolchain 或 <code>options.release = 17</code>。
+          <code>-Dnet.bytebuddy.experimental=true</code> 只是让测试在较新 JDK 上运行，
+          不是长期兼容方案；也可以升级 Spring Boot / Byte Buddy。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>如果只能改三处，你会改什么？</summary>
+        <div class="answer">
+          <p>第一，把幂等记录持久化，并接入银行侧幂等或对账来覆盖响应丢失；第二，补
+          JDK 17 toolchain 和显式业务时区配置；第三，补数据库唯一约束、分布式锁和可观测性。
+          这些分别对应资金安全、可复现性和生产运维能力。</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 15 Appendix -->
+    <section id="appendix">
+      <div class="section-head">
+        <div class="section-no">15</div>
+        <h2>附录</h2>
+      </div>
+
+      <h3>关键文件</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>文件</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>README.md</code></td><td>运行说明、API 示例、测试命令</td></tr>
+            <tr><td><code>DESIGN.md</code></td><td>设计决策、校验规则、非目标、测试说明</td></tr>
+            <tr><td><code>docker-compose.yml</code></td><td>启动 Mountebank 银行模拟器</td></tr>
+            <tr><td><code>imposters/bank_simulator.ejs</code></td><td>模拟器卡号规则和响应配置</td></tr>
+            <tr><td><code>build.gradle</code></td><td>Spring Boot 3.1.5、Java 17、测试 JVM 参数</td></tr>
+            <tr><td><code>application.properties</code></td><td>端口、银行 URL、Jackson 严格类型、Swagger</td></tr>
+            <tr><td><code>src/main/java/.../controller</code></td><td>HTTP 入口</td></tr>
+            <tr><td><code>src/main/java/.../service</code></td><td>支付编排</td></tr>
+            <tr><td><code>src/main/java/.../validation</code></td><td>请求校验</td></tr>
+            <tr><td><code>src/main/java/.../client</code></td><td>银行协议</td></tr>
+            <tr><td><code>src/main/java/.../repository</code></td><td>内存存储</td></tr>
+            <tr><td><code>src/test/java</code></td><td>56 个自动化测试</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>版本与结果</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="margin-top:0;">技术栈</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>Java 17（sourceCompatibility）</li>
+            <li>Spring Boot 3.1.5</li>
+            <li>Gradle 8.2.1</li>
+            <li>springdoc-openapi 2.2.0</li>
+            <li>JUnit 5 + Mockito + AssertJ + MockMvc</li>
+            <li>Mountebank 2.8.1（Docker）</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">测试结果</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>BankClientTest：7 / 7</li>
+            <li>PaymentGatewayControllerTest：14 / 14</li>
+            <li>PaymentGatewayServiceTest：10 / 10</li>
+            <li>PaymentValidatorTest：25 / 25</li>
+            <li><strong>合计：56 / 56，0 failures</strong></li>
+            <li>测试命令：<code>./gradlew test</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>文档说明：</strong>本页面基于仓库当前代码、README、DESIGN.md、银行模拟器配置和测试结果生成，
+        用于方案说明和面试 review 准备。若后续修改代码，请同步更新本页中的字段、状态码和测试数量。
+      </div>
+
+      <div class="footer">
+        <span>Payment Gateway · Checkout.com Engineering Assessment</span>
+        <span>Commit 25170b9 · Spring Boot 3.1.5 · 56 tests</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<a class="top-link" href="#overview" title="回到顶部">↑</a>
+
+<script>
+  // Highlight the current section in the sidebar.
+  const links = Array.from(document.querySelectorAll('.sidebar nav a'));
+  const sections = links
+    .map((link) => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+
+  if ('IntersectionObserver' in window && sections.length) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        links.forEach((link) => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+        });
+      });
+    }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+
+    sections.forEach((section) => observer.observe(section));
+  }
+</script>
+</body>
+</html>
