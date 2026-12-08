@@ -13,6 +13,7 @@ public class PaymentData {
   private int amount;
   private String bankAuthorizationCode;
   private String idempotencyKey;
+  private String requestFingerprint;
 
   public UUID getId() {
     return id;
@@ -84,6 +85,14 @@ public class PaymentData {
 
   public void setIdempotencyKey(String idempotencyKey) {
     this.idempotencyKey = idempotencyKey;
+  }
+
+  public String getRequestFingerprint() {
+    return requestFingerprint;
+  }
+
+  public void setRequestFingerprint(String requestFingerprint) {
+    this.requestFingerprint = requestFingerprint;
   }
 
   @Override

@@ -13,6 +13,7 @@ import com.checkout.payment.gateway.client.BankPaymentRequest;
 import com.checkout.payment.gateway.client.BankPaymentResponse;
 import com.checkout.payment.gateway.enums.PaymentStatus;
 import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.exception.IdempotencyConflictException;
 import com.checkout.payment.gateway.exception.InvalidPaymentException;
 import com.checkout.payment.gateway.model.GetPaymentResponse;
 import com.checkout.payment.gateway.model.PaymentData;
@@ -159,6 +160,26 @@ class PaymentGatewayServiceTest {
     assertThat(second.payment().getId()).isEqualTo(first.payment().getId());
     assertThat(second.payment().getCardNumberLastFour())
         .isEqualTo(first.payment().getCardNumberLastFour());
+    verify(bankClient, times(1)).processPayment(any());
+  }
+
+  @Test
+  void duplicateRequestWithSameIdempotencyKeyButDifferentPayloadIsRejected() {
+    PaymentsRepository repository = new PaymentsRepository();
+    PaymentGatewayService service = new PaymentGatewayService(
+        repository, new PaymentValidator("GBP,USD,EUR", CLOCK), bankClient);
+    when(bankClient.processPayment(any()))
+        .thenReturn(new BankPaymentResponse(true, "authorization-code"));
+
+    service.processPayment(validRequest());
+
+    PostPaymentRequest differentPayload = validRequest();
+    differentPayload.setAmount(999);
+
+    assertThatThrownBy(() -> service.processPayment(differentPayload))
+        .isInstanceOf(IdempotencyConflictException.class)
+        .hasMessageContaining("idempotency_key");
+
     verify(bankClient, times(1)).processPayment(any());
   }
 

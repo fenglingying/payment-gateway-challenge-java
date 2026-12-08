@@ -36,6 +36,16 @@ public class CommonExceptionHandler {
         HttpStatus.BAD_REQUEST);
   }
 
+  @ExceptionHandler(IdempotencyConflictException.class)
+  public ResponseEntity<ErrorResponse> handleIdempotencyConflict(IdempotencyConflictException ex) {
+    LOG.info("Rejected idempotency key conflict: {}", ex.getMessage());
+    return new ResponseEntity<>(
+        new ErrorResponse(PaymentStatus.REJECTED, ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
+            "Idempotency key has already been used with a different request",
+            List.of(ex.getMessage())),
+        HttpStatus.CONFLICT);
+  }
+
   @ExceptionHandler(BankCommunicationException.class)
   public ResponseEntity<ErrorResponse> handleBankCommunication(BankCommunicationException ex) {
     LOG.error("Unable to process payment with the acquiring bank", ex);
@@ -48,6 +58,9 @@ public class CommonExceptionHandler {
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<ErrorResponse> handleUnreadableMessage(
       HttpMessageNotReadableException ex) {
+    //amount = "1050"（stringAmountIsRejected）
+    //amount = 10.50 （nonIntegerAmountIsRejected）
+    //(Spring MVC binding phase)
     LOG.info("Rejected malformed payment request");
     return new ResponseEntity<>(
         new ErrorResponse(PaymentStatus.REJECTED, ErrorCode.MALFORMED_REQUEST,
@@ -58,6 +71,7 @@ public class CommonExceptionHandler {
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+    //invalidPaymentIdReturnsBadRequest test cover
     return new ResponseEntity<>(
         new ErrorResponse(PaymentStatus.REJECTED, ErrorCode.INVALID_PAYMENT_ID,
             "Invalid payment id", List.of("id must be a valid UUID")),

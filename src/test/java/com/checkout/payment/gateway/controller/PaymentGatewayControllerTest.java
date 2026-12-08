@@ -186,6 +186,41 @@ class PaymentGatewayControllerTest {
   }
 
   @Test
+  void duplicateRequestWithSameIdempotencyKeyButDifferentPayloadReturnsConflict()
+      throws Exception {
+    when(bankClient.processPayment(any()))
+        .thenReturn(new BankPaymentResponse(true, "authorization-code"));
+
+    mvc.perform(MockMvcRequestBuilders.post("/payment")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(validPaymentJson("1234567890123451")))
+        .andExpect(status().isCreated());
+
+    mvc.perform(MockMvcRequestBuilders.post("/payment")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(String.format("""
+                {
+                  "card_number": "1234567890123451",
+                  "expiry_month": 12,
+                  "expiry_year": %d,
+                  "currency": "GBP",
+                  "amount": 999,
+                  "cvv": "123",
+                  "idempotency_key": "test-idempotency-key"
+                }
+                """, YearMonth.now().getYear() + 1)))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.status").value("Rejected"))
+        .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_CONFLICT"))
+        .andExpect(jsonPath("$.message")
+            .value("Idempotency key has already been used with a different request"))
+        .andExpect(jsonPath("$.errors[0]")
+            .value("idempotency_key has already been used with a different request payload"));
+
+    verify(bankClient, times(1)).processPayment(any());
+  }
+
+  @Test
   void missingIdempotencyKeyIsRejectedWithoutCallingTheBank() throws Exception {
     mvc.perform(MockMvcRequestBuilders.post("/payment")
             .contentType(MediaType.APPLICATION_JSON)
@@ -295,6 +330,46 @@ class PaymentGatewayControllerTest {
             .value("Unable to process payment with the acquiring bank"))
         .andExpect(jsonPath("$.errors").isArray())
         .andExpect(jsonPath("$.errors").isEmpty());
+  }
+
+  @Test
+  void cardEndingWithOddNumberReturnsAuthorized() throws Exception {
+    when(bankClient.processPayment(any()))
+        .thenReturn(new BankPaymentResponse(true, "auth-code-odd"));
+
+    mvc.perform(MockMvcRequestBuilders.post("/payment")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(validPaymentJson("1234567890123451")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.status").value("Authorized"))
+        .andExpect(jsonPath("$.card_number_last_four").value("3451"));
+  }
+
+  @Test
+  void cardEndingWithEvenNumberReturnsDeclined() throws Exception {
+    when(bankClient.processPayment(any()))
+        .thenReturn(new BankPaymentResponse(false, ""));
+
+    mvc.perform(MockMvcRequestBuilders.post("/payment")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(validPaymentJson("1234567890123452")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.status").value("Declined"))
+        .andExpect(jsonPath("$.card_number_last_four").value("3452"));
+  }
+
+  @Test
+  void cardEndingWithZeroReturnsBadGatewayWhenBankFails() throws Exception {
+    when(bankClient.processPayment(any()))
+        .thenThrow(new BankCommunicationException("Bank unavailable"));
+
+    mvc.perform(MockMvcRequestBuilders.post("/payment")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(validPaymentJson("1234567890123450")))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.code").value("BANK_COMMUNICATION_ERROR"))
+        .andExpect(jsonPath("$.message")
+            .value("Unable to process payment with the acquiring bank"));
   }
 
   private String validPaymentJson(String cardNumber) {

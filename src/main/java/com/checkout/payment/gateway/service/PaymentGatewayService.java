@@ -5,12 +5,17 @@ import com.checkout.payment.gateway.client.BankPaymentRequest;
 import com.checkout.payment.gateway.client.BankPaymentResponse;
 import com.checkout.payment.gateway.enums.PaymentStatus;
 import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.exception.IdempotencyConflictException;
 import com.checkout.payment.gateway.model.GetPaymentResponse;
 import com.checkout.payment.gateway.model.PaymentData;
 import com.checkout.payment.gateway.model.PostPaymentRequest;
 import com.checkout.payment.gateway.model.PostPaymentResponse;
 import com.checkout.payment.gateway.repository.PaymentsRepository;
 import com.checkout.payment.gateway.validation.PaymentValidator;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,19 +53,19 @@ public class PaymentGatewayService {
     paymentValidator.validate(paymentRequest);
 
     String idempotencyKey = paymentRequest.getIdempotencyKey();
+    String requestFingerprint = fingerprint(paymentRequest);
     Optional<PaymentData> existing =
         paymentsRepository.getByIdempotencyKey(idempotencyKey);
     if (existing.isPresent()) {
-      return returnExistingPayment(idempotencyKey, existing.get());
+      return returnExistingPayment(idempotencyKey, requestFingerprint, existing.get());
     }
 
     Object lock = idempotencyLocks.computeIfAbsent(idempotencyKey, key -> new Object());
-    try {
-      synchronized (lock) {
+    synchronized (lock) {
         // Re-check after acquiring the lock in case a concurrent request already stored it.
         existing = paymentsRepository.getByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
-          return returnExistingPayment(idempotencyKey, existing.get());
+          return returnExistingPayment(idempotencyKey, requestFingerprint, existing.get());
         }
 
         BankPaymentResponse bankResponse =
@@ -70,19 +75,22 @@ public class PaymentGatewayService {
             : PaymentStatus.DECLINED;
 
         PaymentData payment = toPaymentData(paymentRequest, status,
-            bankResponse.bankAuthorizationCode());
+            bankResponse.bankAuthorizationCode(), requestFingerprint);
         paymentsRepository.add(payment);
 
         LOG.info("Payment {} processed with status {}", payment.getId(), status.getName());
         return new PaymentProcessingResult(toPostPaymentResponse(payment), false);
-      }
-    } finally {
-      idempotencyLocks.remove(idempotencyKey, lock);
+
     }
   }
 
   private PaymentProcessingResult returnExistingPayment(String idempotencyKey,
-      PaymentData payment) {
+      String requestFingerprint, PaymentData payment) {
+    if (payment.getRequestFingerprint() != null
+        && !payment.getRequestFingerprint().equals(requestFingerprint)) {
+      throw new IdempotencyConflictException(
+          "idempotency_key has already been used with a different request payload");
+    }
     LOG.info("Idempotent replay for key {} returning existing payment {} with status {}",
         idempotencyKey, payment.getId(), payment.getStatus().getName());
     return new PaymentProcessingResult(toPostPaymentResponse(payment), true);
@@ -106,6 +114,27 @@ public class PaymentGatewayService {
     }
   }
 
+  private String fingerprint(PostPaymentRequest request) {
+    String canonical = String.join("|",
+        safe(request.getCardNumber()),
+        String.valueOf(request.getExpiryMonth()),
+        String.valueOf(request.getExpiryYear()),
+        safe(request.getCurrency()),
+        String.valueOf(request.getAmount()),
+        safe(request.getCvv()));
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      byte[] hash = digest.digest(canonical.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(hash);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 is not available", e);
+    }
+  }
+
+  private String safe(String value) {
+    return value == null ? "" : value;
+  }
+
   private BankPaymentRequest toBankRequest(PostPaymentRequest request) {
     String expiryDate = String.format("%02d/%d", request.getExpiryMonth(),
         request.getExpiryYear());
@@ -119,7 +148,7 @@ public class PaymentGatewayService {
   }
 
   private PaymentData toPaymentData(PostPaymentRequest request, PaymentStatus status,
-      String bankAuthorizationCode) {
+      String bankAuthorizationCode, String requestFingerprint) {
     String cardNumber = request.getCardNumber();
 
     PaymentData payment = new PaymentData();
@@ -132,6 +161,7 @@ public class PaymentGatewayService {
     payment.setAmount(request.getAmount());
     payment.setBankAuthorizationCode(bankAuthorizationCode);
     payment.setIdempotencyKey(request.getIdempotencyKey());
+    payment.setRequestFingerprint(requestFingerprint);
     return payment;
   }
 

@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Gateway Solution Brief · Checkout.com Assessment</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --surface: #ffffff;
+    --ink: #122033;
+    --muted: #5b6b82;
+    --line: #e2e8f2;
+    --brand: #0f766e;
+    --brand-dark: #0b4f4a;
+    --brand-soft: #e6f4f1;
+    --accent: #d97706;
+    --accent-soft: #fff4e0;
+    --danger: #b91c1c;
+    --danger-soft: #fdecec;
+    --ok: #047857;
+    --ok-soft: #e7f7ef;
+    --nav: #0b1220;
+    --nav-soft: #162033;
+    --code: #0f172a;
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(18, 32, 51, 0.07);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.9em;
+    background: #eef3f9;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+  }
+  pre {
+    margin: 14px 0 0;
+    padding: 18px 20px;
+    background: var(--code);
+    color: #e2e8f0;
+    border-radius: 12px;
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 13px;
+  }
+  pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 276px;
+    background: linear-gradient(180deg, var(--nav) 0%, #101a2c 100%);
+    color: #cbd5e1;
+    padding: 26px 20px 30px;
+    overflow-y: auto;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
+    color: #fff; font-weight: 800; font-size: 17px;
+    box-shadow: 0 6px 18px rgba(20, 184, 166, 0.28);
+  }
+  .brand-title { color: #fff; font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .brand-sub { color: #7f8ea6; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .sidebar nav { margin-top: 26px; }
+  .sidebar nav a {
+    display: block;
+    color: #aebcd0;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    margin-bottom: 2px;
+    border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    text-decoration: none;
+  }
+  .sidebar nav a.active {
+    background: rgba(20, 184, 166, 0.14);
+    color: #5eead4;
+    border-left-color: #2dd4bf;
+  }
+  .sidebar .nav-group {
+    color: #66758c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 18px 10px 7px;
+  }
+  .sidebar-meta {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px;
+    color: #7f8ea6;
+    line-height: 1.7;
+  }
+  .sidebar-meta strong { color: #cbd5e1; font-weight: 600; }
+
+  main {
+    margin-left: 276px;
+    width: calc(100% - 276px);
+    max-width: 1180px;
+    padding: 34px 46px 80px;
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 300px at 90% -10%, rgba(45, 212, 191, 0.28), transparent 60%),
+      linear-gradient(135deg, #0b1220 0%, #0f2a33 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 38px 42px 34px;
+    box-shadow: 0 22px 50px rgba(11, 18, 32, 0.24);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -70px; bottom: -120px;
+    width: 340px; height: 340px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 0 0 40px rgba(255,255,255,0.04), 0 0 0 80px rgba(255,255,255,0.03);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #5eead4; font-weight: 700; margin-bottom: 14px;
+  }
+  .eyebrow::before { content: ""; width: 24px; height: 2px; background: #2dd4bf; border-radius: 2px; }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 0;
+    max-width: 760px;
+    color: #b9c6d8;
+    font-size: 14.5px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #e6eef8;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    backdrop-filter: blur(6px);
+  }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf; }
+  .badge.warn .dot { background: #fbbf24; }
+  .badge.info .dot { background: #60a5fa; }
+
+  /* Sections */
+  section { margin-top: 42px; scroll-margin-top: 24px; }
+  .section-head {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .section-no {
+    flex: 0 0 auto;
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-size: 12px; font-weight: 800;
+    border: 1px solid #cce9e3;
+  }
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+  h3 { margin: 26px 0 10px; font-size: 16px; }
+  h4 { margin: 18px 0 8px; font-size: 14px; }
+  .lead { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .mini-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 19px;
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.04);
+  }
+  .mini-card h4 { margin: 0 0 6px; font-size: 13.5px; }
+  .mini-card p { margin: 0; color: var(--muted); font-size: 12.8px; }
+  .mini-card .icon {
+    width: 32px; height: 32px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: var(--brand-soft); color: var(--brand-dark);
+    font-size: 15px; margin-bottom: 10px;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+  th, td { padding: 11px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th {
+    background: #f7f9fc;
+    color: #41526b;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #fbfdff; }
+  td code { white-space: nowrap; }
+
+  /* Chips */
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--accent-soft); color: var(--accent); }
+  .chip.bad { background: var(--danger-soft); color: var(--danger); }
+  .chip.info { background: #e8f0ff; color: #1d4ed8; }
+
+  /* Callouts */
+  .callout {
+    border-left: 3px solid var(--brand);
+    background: linear-gradient(90deg, var(--brand-soft), #fbfefd);
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+    font-size: 13.2px;
+    color: #24504b;
+    margin: 16px 0;
+  }
+  .callout.warn {
+    border-left-color: var(--accent);
+    background: linear-gradient(90deg, var(--accent-soft), #fffdf8);
+    color: #7a4a08;
+  }
+  .callout.danger {
+    border-left-color: var(--danger);
+    background: linear-gradient(90deg, var(--danger-soft), #fffafa);
+    color: #7f1d1d;
+  }
+  .callout strong { font-weight: 700; }
+
+  /* Architecture */
+  .arch {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px; padding: 12px 0 4px;
+  }
+  .arch-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .arch-node {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 16px;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.05);
+    text-align: center;
+    min-width: 150px;
+  }
+  .arch-node small { display: block; color: var(--muted); font-weight: 400; font-size: 10.5px; margin-top: 2px; }
+  .arch-node.client { background: #0b1220; color: #fff; border-color: #0b1220; }
+  .arch-node.client small { color: #9fb0c8; }
+  .arch-node.controller { border-color: #bfdbfe; background: #eff6ff; }
+  .arch-node.service { border-color: #99f6e4; background: #ecfdf9; }
+  .arch-node.validator { border-color: #fde68a; background: #fffbeb; }
+  .arch-node.bank { border-color: #c7d2fe; background: #eef2ff; }
+  .arch-node.simulator { border-color: #ddd6fe; background: #f5f3ff; }
+  .arch-node.repo { border-color: #bae6fd; background: #f0f9ff; }
+  .arch-node.map { border-color: #e2e8f0; background: #f8fafc; }
+  .arch-arrow {
+    color: #94a3b8; font-size: 11px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; line-height: 1.2;
+  }
+  .arch-arrow .line { color: #cbd5e1; font-size: 17px; line-height: 1; }
+  .arch-branches {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .arch-branch {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: #f8fafc;
+    border: 1px dashed #dbe3ee;
+    border-radius: 12px;
+    padding: 12px 10px;
+  }
+  .arch-branch-label {
+    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #7c8ba1; font-weight: 700;
+  }
+
+  /* Steps */
+  .steps { list-style: none; counter-reset: step; margin: 8px 0 0; padding: 0; }
+  .steps li {
+    position: relative;
+    padding: 0 0 18px 44px;
+    counter-increment: step;
+    font-size: 13.5px;
+    color: #334155;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 28px; height: 28px;
+    border-radius: 9px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    border: 1px solid #cce9e3;
+    display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 800;
+  }
+  .steps li:not(:last-child)::after {
+    content: "";
+    position: absolute; left: 13.5px; top: 32px; bottom: 2px;
+    width: 1px; background: #dbe6ee;
+  }
+  .steps li strong { color: var(--ink); }
+
+  /* FAQ */
+  details {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 0 18px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.03);
+  }
+  details[open] { border-color: #bfe7df; }
+  summary {
+    cursor: pointer;
+    padding: 14px 0;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--ink);
+    list-style: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+";
+    color: var(--brand);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  details[open] summary::after { content: "−"; }
+  details .answer {
+    padding: 0 0 16px;
+    color: #475569;
+    font-size: 13px;
+    border-top: 1px solid #eef2f7;
+    padding-top: 12px;
+  }
+  details .answer p { margin: 0 0 8px; }
+  details .answer p:last-child { margin-bottom: 0; }
+
+  /* Misc */
+  .file-tree {
+    font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+    font-size: 12.2px;
+    line-height: 1.8;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .file-tree .dir { color: var(--brand-dark); font-weight: 700; }
+  .file-tree .muted { color: #94a3b8; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
+  .kpi {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 4px 14px rgba(18, 32, 51, 0.04);
+  }
+  .kpi .value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--brand-dark); }
+  .kpi .label { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .footer {
+    margin-top: 50px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: #8a98ab;
+    font-size: 11.5px;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .top-link {
+    position: fixed; right: 22px; bottom: 22px;
+    width: 40px; height: 40px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--nav); color: #fff;
+    box-shadow: 0 10px 24px rgba(11, 18, 32, 0.22);
+    font-size: 17px; z-index: 30;
+  }
+  .top-link:hover { text-decoration: none; background: var(--brand-dark); }
+
+  @media (max-width: 980px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      height: auto;
+      padding: 20px;
+    }
+    .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
+    .sidebar nav a { border-left: 0; border: 1px solid rgba(255,255,255,0.08); margin: 0; }
+    .sidebar .nav-group { width: 100%; margin: 10px 4px 2px; }
+    .sidebar-meta { display: none; }
+    main { margin-left: 0; width: 100%; padding: 22px 18px 60px; }
+    .hero { padding: 28px 22px; border-radius: 16px; }
+    .grid-2, .grid-3, .kpi-row { grid-template-columns: 1fr; }
+    .arch-branches { grid-template-columns: 1fr; }
+    .top-link { display: none; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .sidebar, .top-link { display: none; }
+    main { margin: 0; width: 100%; max-width: none; padding: 0; }
+    .hero { box-shadow: none; border-radius: 0; }
+    .card, .mini-card, details { box-shadow: none; break-inside: avoid; }
+    section { break-inside: avoid; }
+    a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PG</div>
+      <div>
+        <div class="brand-title">Payment Gateway</div>
+        <div class="brand-sub">Solution Brief</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-group">Solution</div>
+      <a href="#overview">01 · Project Overview</a>
+      <a href="#requirements">02 · Requirements Coverage</a>
+      <a href="#architecture">03 · System Architecture</a>
+      <a href="#api">04 · API Design</a>
+      <a href="#flow">05 · Payment Flow</a>
+      <a href="#validation">06 · Validation Rules</a>
+      <a href="#errors">07 · Status &amp; Errors</a>
+      <a href="#bank">08 · Bank Simulator</a>
+      <a href="#security">09 · Data &amp; Security</a>
+      <a href="#decisions">10 · Key Design Decisions</a>
+      <a href="#testing">11 · Testing Strategy</a>
+      <a href="#running">12 · Running &amp; Configuration</a>
+      <a href="#roadmap">13 · Trade-offs &amp; Evolution</a>
+      <a href="#faq">14 · Review FAQ</a>
+      <a href="#appendix">15 · Appendix</a>
+    </nav>
+
+    <div class="sidebar-meta">
+      <strong>Commit</strong> 25170b9<br>
+      <strong>Stack</strong> Spring Boot 3.1.5 · Java 17<br>
+      <strong>Tests</strong> 56 passed · 0 failed<br>
+      <strong>Storage</strong> In-memory ConcurrentHashMap
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Checkout.com Engineering Assessment</div>
+      <h1>Payment Gateway<br>Solution Brief</h1>
+      <p>
+        A Spring Boot payment gateway: it validates merchant payment requests, supports idempotency-key retries, calls a simulated acquiring bank,
+        stores payment results, and returns three outcomes via API: <strong>Authorized / Declined / Rejected</strong>.
+        This document is compiled from the repository's current code, README, DESIGN.md, bank simulator configuration, and test results.
+      </p>
+      <div class="badges">
+        <span class="badge"><span class="dot"></span>Spring Boot 3.1.5</span>
+        <span class="badge"><span class="dot"></span>Java 17</span>
+        <span class="badge"><span class="dot"></span>Gradle 8.2.1</span>
+        <span class="badge info"><span class="dot"></span>56 tests · 0 failures</span>
+        <span class="badge warn"><span class="dot"></span>In-memory storage</span>
+        <span class="badge"><span class="dot"></span><a href="SOLUTION.html" style="color:inherit;">Chinese version</a></span>
+      </div>
+      <div class="callout" style="margin-top:20px;text-align:left;">
+        <strong>Demo note:</strong> <code>idempotency_key</code> is not a field required by the assessment;
+        it is an extra idempotency design added in this solution, and this API makes it <strong>required</strong>.
+        For demos or integration testing, use a complete request that includes <code>idempotency_key</code>; see the API section below for an example.
+      </div>
+    </header>
+
+    <!-- 01 Overview -->
+    <section id="overview">
+      <div class="section-head">
+        <div class="section-no">01</div>
+        <h2>Project Overview</h2>
+      </div>
+      <p class="lead">
+        The payment gateway sits between merchants and the acquiring bank, responsible for request validation, protocol translation, persisting results, and subsequent queries.
+        The current implementation covers the assessment's functional scope and explicitly documents non-goals.
+      </p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <div class="icon">✓</div>
+          <h4>Request Validation</h4>
+          <p>Card number, expiry, currency, amount, and CVV are all validated; all errors are returned at once; invalid requests never call the bank.</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon">⇄</div>
+          <h4>Bank Invocation</h4>
+          <p>Converts the request into the bank contract format, calls the Mountebank simulator, and maps authorized / declined / failure outcomes.</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon">◈</div>
+          <h4>Result Lookup</h4>
+          <p>Stores non-sensitive payment metadata, queryable by payment ID; returns only the last four digits of the card number, not the full card number or CVV.</p>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="value">2</div><div class="label">Public API Endpoints</div></div>
+        <div class="kpi"><div class="value">3</div><div class="label">Payment Result Statuses</div></div>
+        <div class="kpi"><div class="value">56</div><div class="label">Automated Tests</div></div>
+        <div class="kpi"><div class="value">0</div><div class="label">Test Failures</div></div>
+      </div>
+
+      <div class="callout">
+        <strong>Scope note:</strong> At this stage we do not implement merchant authentication, refunds, partial capture, Luhn validation,
+        a real database, message queues, or distributed locks. Idempotency keys are implemented, but idempotency records are still kept in memory;
+        these trade-offs are explained in DESIGN.md.
+      </div>
+    </section>
+
+    <!-- 02 Requirements -->
+    <section id="requirements">
+      <div class="section-head">
+        <div class="section-no">02</div>
+        <h2>Requirements Coverage</h2>
+      </div>
+      <p class="lead">Checks field rules and response requirements from the official README one by one, confirming how each is implemented.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Official Requirement</th><th>Implementation</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Merchants can submit payment requests</td>
+              <td><code>POST /payment</code>; Controller → Service → BankClient</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Duplicate submissions / retries must be idempotent</td>
+              <td><code>idempotency_key</code> required; same key + same payload returns the stored payment (200); same key + different payload returns 409 conflict; the bank is not called again</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Card number required, 14–19 digits, numeric only</td>
+              <td><code>PaymentValidator.validateCardNumber()</code></td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Expiry month 1–12; month + year combination must be in the future</td>
+              <td><code>YearMonth.of(...)</code> + <code>!expiry.isAfter(YearMonth.now(clock))</code></td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Currency required, 3 characters, at most 3 currencies</td>
+              <td>Configured via <code>payment.currencies</code>, default <code>GBP / USD / EUR</code>; case-insensitive, normalized to upper case</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Amount required, integer, in minor units</td>
+              <td><code>Integer</code>; decimals, strings, and negative numbers are rejected; <code>0</code> is allowed</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>CVV required, 3–4 digits, numeric only</td>
+              <td><code>PaymentValidator.validateCvv()</code></td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Invalid requests return Rejected; the bank is not called</td>
+              <td>Validation happens before any bank call; <code>InvalidPaymentException</code> → 400</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Bank returns Authorized / Declined</td>
+              <td><code>BankPaymentResponse.authorized()</code> mapped to <code>PaymentStatus</code></td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Payment details can be queried by payment ID</td>
+              <td><code>GET /payment/{id}</code>; unknown IDs return 404</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Full card number must not be returned; only the last four digits</td>
+              <td><code>card_number_last_four</code> is a String; leading zeros are preserved</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>No real database required</td>
+              <td><code>ConcurrentHashMap</code> as a test double</td>
+              <td><span class="chip ok">Satisfied</span></td>
+            </tr>
+            <tr>
+              <td>Automated tests required</td>
+              <td>56 tests covering validator / service / client / controller</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+            <tr>
+              <td>Design considerations and assumptions must be documented</td>
+              <td><code>DESIGN.md</code> + this HTML solution brief</td>
+              <td><span class="chip ok">Implemented</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 Architecture -->
+    <section id="architecture">
+      <div class="section-head">
+        <div class="section-no">03</div>
+        <h2>System Architecture</h2>
+      </div>
+      <p class="lead">
+        A typical layered structure: Controller handles HTTP, Validator handles rules, Service orchestrates,
+        BankClient isolates the bank protocol, Repository handles storage.
+      </p>
+
+      <div class="card">
+        <div class="arch">
+          <div class="arch-node client">Merchant / Client<small>HTTP JSON</small></div>
+          <div class="arch-arrow"><span class="line">↓</span>POST /payment · GET /payment/{id}</div>
+          <div class="arch-node controller">PaymentGatewayController<small>HTTP boundary · status codes</small></div>
+          <div class="arch-arrow"><span class="line">↓</span></div>
+          <div class="arch-node service">PaymentGatewayService<small>idempotency · validate · bank · persist</small></div>
+          <div class="arch-arrow"><span class="line">↓</span>Depends on three collaborators</div>
+          <div class="arch-branches">
+            <div class="arch-branch">
+              <div class="arch-branch-label">Validation</div>
+              <div class="arch-node validator">PaymentValidator<small>field rules · cross-field expiry</small></div>
+            </div>
+            <div class="arch-branch">
+              <div class="arch-branch-label">Acquiring Bank</div>
+              <div class="arch-node bank">BankClient<small>RestTemplate · 10s timeout</small></div>
+              <div class="arch-arrow"><span class="line">↕</span></div>
+              <div class="arch-node simulator">Bank Simulator<small>Mountebank :8080</small></div>
+            </div>
+            <div class="arch-branch">
+              <div class="arch-branch-label">Storage</div>
+              <div class="arch-node repo">PaymentsRepository<small>add · get · getByIdempotencyKey</small></div>
+              <div class="arch-arrow"><span class="line">↕</span></div>
+              <div class="arch-node map">ConcurrentHashMap<small>UUID → Payment · idempotency lookup O(n)</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Layered Responsibilities</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Responsibility</th><th>Key Points</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>PaymentGatewayController</code></td>
+              <td>Exposes POST /payment, GET /payment/{id}</td>
+              <td>Handles HTTP input/output only; no business rules</td>
+            </tr>
+            <tr>
+              <td><code>PaymentGatewayService</code></td>
+              <td>Idempotency checks, normalization, validation, bank invocation, status mapping, result persistence</td>
+              <td>If the key already exists, returns immediately without calling the bank; per-key locks handle concurrent retries</td>
+            </tr>
+            <tr>
+              <td><code>PaymentValidator</code></td>
+              <td>Validates card number, expiry, currency, amount, CVV, idempotency key</td>
+              <td>Collects all errors at once; cross-field expiry checks</td>
+            </tr>
+            <tr>
+              <td><code>BankClient</code></td>
+              <td>Encapsulates the acquiring bank's HTTP protocol</td>
+              <td>RestTemplate, 10-second connect/read timeouts, exception translation</td>
+            </tr>
+            <tr>
+              <td><code>PaymentsRepository</code></td>
+              <td>Stores and reads payment results; query by UUID or idempotency key</td>
+              <td>ConcurrentHashMap; idempotency lookup scans values; in-memory test double</td>
+            </tr>
+            <tr>
+              <td><code>CommonExceptionHandler</code></td>
+              <td>Unified mapping from exceptions to HTTP responses</td>
+              <td>400 returns status / code / message / errors; 404 / 502 omit status</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Code Structure</h3>
+      <div class="file-tree">
+<span class="dir">src/main/java/com/checkout/payment/gateway/</span>
+├── PaymentGatewayApplication.java
+├── configuration/
+│   └── ApplicationConfiguration.java        <span class="muted">Clock + RestTemplate + timeouts</span>
+├── controller/
+│   └── PaymentGatewayController.java
+├── service/
+│   ├── PaymentGatewayService.java
+│   └── PaymentProcessingResult.java          <span class="muted">payment + idempotentReplay</span>
+├── validation/
+│   └── PaymentValidator.java
+├── client/
+│   ├── BankClient.java
+│   ├── BankPaymentRequest.java              <span class="muted">record; masked toString</span>
+│   └── BankPaymentResponse.java             <span class="muted">record; unknown fields ignored</span>
+├── repository/
+│   └── PaymentsRepository.java
+├── model/
+│   ├── PostPaymentRequest.java
+│   ├── PostPaymentResponse.java             <span class="muted">POST response DTO; public fields only</span>
+│   ├── GetPaymentResponse.java              <span class="muted">GET response DTO; public fields only</span>
+│   ├── PaymentData.java                     <span class="muted">Repository storage model; includes authorization code, idempotency key, and request fingerprint</span>
+│   └── ErrorResponse.java                   <span class="muted">code / message / errors; 400/409 also include status</span>
+├── exception/
+│   ├── CommonExceptionHandler.java
+│   ├── InvalidPaymentException.java
+│   ├── IdempotencyConflictException.java
+│   ├── BankCommunicationException.java
+│   └── EventProcessingException.java
+└── enums/
+    ├── PaymentStatus.java                   <span class="muted">AUTHORIZED / DECLINED / REJECTED</span>
+    └── ErrorCode.java                       <span class="muted">stable machine-readable error codes</span>
+      </div>
+    </section>
+
+    <!-- 04 API -->
+    <section id="api">
+      <div class="section-head">
+        <div class="section-no">04</div>
+        <h2>API Design</h2>
+      </div>
+      <p class="lead">Two endpoints: create a payment, query by ID. Request and response fields consistently use snake_case.</p>
+
+      <h3>POST /payment</h3>
+      <div class="grid-2">
+        <div>
+          <h4>Request Example</h4>
+          <pre><code>{
+  "card_number": "1234567890123451",
+  "expiry_month": 12,
+  "expiry_year": 2030,
+  "currency": "GBP",
+  "amount": 1050,
+  "cvv": "123",
+  "idempotency_key": "merchant-order-123"
+}</code></pre>
+        </div>
+        <div>
+          <h4>Success Response · 201 Created (first request)</h4>
+          <pre><code>{
+  "id": "ca15a082-67ff-4cb5-b6c7-155a79e431d8",
+  "status": "Authorized",
+  "card_number_last_four": "3451",
+  "expiry_month": 12,
+  "expiry_year": 2030,
+  "currency": "GBP",
+  "amount": 1050
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Idempotent replay:</strong> When the same <code>idempotency_key</code> is submitted again with the same payload, returns
+        <code>200 OK</code> and the same payment <code>id</code>; the bank is not called again. If the same key is reused with a different payload, returns
+        <code>409 Conflict</code> (<code>IDEMPOTENCY_KEY_CONFLICT</code>). Only a new key creates a new payment and returns <code>201 Created</code>.
+      </div>
+
+      <div class="callout">
+        <strong>Last four as String:</strong> If a card number ends with <code>0123</code>, returns <code>"0123"</code>
+        rather than <code>123</code>, avoiding loss of leading zeros. This is a more accurate representation of "Last four card digits".
+      </div>
+
+      <h3>GET /payment/{id}</h3>
+      <pre><code>GET /payment/ca15a082-67ff-4cb5-b6c7-155a79e431d8
+
+200 OK
+{
+  "id": "ca15a082-67ff-4cb5-b6c7-155a79e431d8",
+  "status": "Authorized",
+  "card_number_last_four": "3451",
+  "expiry_month": 12,
+  "expiry_year": 2030,
+  "currency": "GBP",
+  "amount": 1050
+}</code></pre>
+
+      <h3>Request Fields</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Field</th><th>Type</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>card_number</code></td><td>string</td><td>Required, 14–19 digits, numeric only; trimmed</td></tr>
+            <tr><td><code>expiry_month</code></td><td>integer</td><td>Required, 1–12</td></tr>
+            <tr><td><code>expiry_year</code></td><td>integer</td><td>Required; month + year combination must be strictly later than the current month</td></tr>
+            <tr><td><code>currency</code></td><td>string</td><td>Required, 3 characters, must be in the <code>payment.currencies</code> configuration; default GBP / USD / EUR; case-insensitive</td></tr>
+            <tr><td><code>amount</code></td><td>integer</td><td>Required, non-negative integer, in minor units; <code>0</code> allowed; decimals and strings rejected</td></tr>
+            <tr><td><code>cvv</code></td><td>string</td><td>Required, 3–4 digits, numeric only; trimmed</td></tr>
+            <tr><td><code>idempotency_key</code></td><td>string</td><td>Required, non-empty, at most 255 characters; trimmed; also accepts <code>idempotencyKey</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Response Fields</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Field</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>UUID, used for later queries</td></tr>
+            <tr><td><code>status</code></td><td><code>Authorized</code> or <code>Declined</code></td></tr>
+            <tr><td><code>card_number_last_four</code></td><td>Last four digits of the card number, String, leading zeros preserved</td></tr>
+            <tr><td><code>expiry_month</code> / <code>expiry_year</code></td><td>Expiry</td></tr>
+            <tr><td><code>currency</code></td><td>Normalized currency</td></tr>
+            <tr><td><code>amount</code></td><td>Amount in minor units</td></tr>
+            <tr><td><code>idempotency_key</code></td><td>Request field; stored internally only; not exposed in responses</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>HTTP Status Codes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Status Code</th><th>Scenario</th><th>Response Body</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chip ok">201</span></td><td>New payment sent to the bank; Authorized / Declined returned</td><td>Payment details</td></tr>
+            <tr><td><span class="chip ok">200</span></td><td>Same <code>idempotency_key</code> replayed with the same payload</td><td>Stored payment details, same <code>id</code></td></tr>
+            <tr><td><span class="chip warn">400</span></td><td>Field validation failed, malformed request body, invalid UUID</td><td><code>status / code / message / errors</code></td></tr>
+            <tr><td><span class="chip info">404</span></td><td>Payment ID not found</td><td><code>code / message / errors</code> (no <code>status</code>)</td></tr>
+            <tr><td><span class="chip bad">409</span></td><td>Same <code>idempotency_key</code> reused with a different payload</td><td><code>status / code / message / errors</code></td></tr>
+            <tr><td><span class="chip bad">502</span></td><td>Bank timeout, connection failure, non-2xx, invalid response</td><td><code>code / message / errors</code> (no <code>status</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 05 Flow -->
+    <section id="flow">
+      <div class="section-head">
+        <div class="section-no">05</div>
+        <h2>Payment Flow</h2>
+      </div>
+      <p class="lead">The core path from receiving a request to returning a result.</p>
+
+      <div class="card">
+        <ol class="steps">
+          <li><strong>Receive request:</strong> Spring MVC deserializes JSON into <code>PostPaymentRequest</code>; format errors are returned as 400 by the exception handler.</li>
+          <li><strong>Normalize:</strong> Service trims card number and CVV; trims currency and converts it to upper case, so letter case and leading/trailing spaces don't affect validation.</li>
+          <li><strong>Validate:</strong> <code>PaymentValidator</code> collects all field errors; if any, throws <code>InvalidPaymentException</code>, returns 400, no bank call.</li>
+          <li><strong>Idempotency check:</strong> Look up by <code>idempotency_key</code> first; if it exists, compare a request fingerprint (card number, expiry, currency, amount, CVV). Same payload returns the stored payment (200); a different payload returns 409 conflict; no bank call. Concurrent requests with the same key are serialized by per-key locks, with a second check inside the lock.</li>
+          <li><strong>Build bank request:</strong> Format <code>expiry_month + expiry_year</code> as <code>MM/YYYY</code>; send card number, currency, amount, CVV to the bank.</li>
+          <li><strong>Call bank:</strong> <code>RestTemplate</code> POSTs to <code>bank.url</code>; connect and read timeouts are both 10 seconds.</li>
+          <li><strong>Map result:</strong> <code>authorized = true</code> → <code>Authorized</code>; otherwise <code>Declined</code>.</li>
+          <li><strong>Build response:</strong> Generate UUID, take last four digits of the card number, store expiry, currency, amount, bank authorization code, and request fingerprint.</li>
+          <li><strong>Persist and return:</strong> Write to <code>ConcurrentHashMap</code> and store the idempotency key and request fingerprint; first request returns 201 with payment details; later requests with the same key and same payload return 200.</li>
+          <li><strong>Bank failure:</strong> Timeout, connection failure, non-2xx, empty response, or missing <code>authorized</code> field → 502; nothing is persisted.</li>
+        </ol>
+      </div>
+
+      <h3>Branch Results</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Condition</th><th>Gateway Status</th><th>HTTP</th><th>Persisted?</th></tr></thead>
+          <tbody>
+            <tr><td>Validation failed</td><td>Rejected</td><td>400</td><td>No</td></tr>
+            <tr><td>Same idempotency_key already exists with same payload</td><td>Stored status reused</td><td>200</td><td>Exists</td></tr>
+            <tr><td>Same idempotency_key already exists with different payload</td><td>Rejected</td><td>409</td><td>No (original record kept)</td></tr>
+            <tr><td>Bank returns authorized=true</td><td>Authorized</td><td>201</td><td>Yes</td></tr>
+            <tr><td>Bank returns authorized=false</td><td>Declined</td><td>201</td><td>Yes</td></tr>
+            <tr><td>Bank 503 / timeout / connection failure</td><td>—</td><td>502</td><td>No</td></tr>
+            <tr><td>Bank 200 but invalid response</td><td>—</td><td>502</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06 Validation -->
+    <section id="validation">
+      <div class="section-head">
+        <div class="section-no">06</div>
+        <h2>Validation Rules</h2>
+      </div>
+      <p class="lead">All rules are centralized in <code>PaymentValidator</code>, making them easy to unit test and reuse.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Field</th><th>Rule</th><th>Example Error Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>card_number</code></td><td>Required; 14–19 characters; digits only (<code>\d</code>)</td><td><code>card_number must be between 14 and 19 characters long</code></td></tr>
+            <tr><td><code>expiry_month</code></td><td>Required; 1–12</td><td><code>expiry_month must be between 1 and 12</code></td></tr>
+            <tr><td><code>expiry_year</code></td><td>Required; month + year must be strictly later than the current month</td><td><code>expiry date must be in the future</code></td></tr>
+            <tr><td><code>currency</code></td><td>Required; 3 characters; in the configured ISO currencies (default GBP / USD / EUR; at most 3)</td><td><code>currency must be one of GBP, USD, EUR</code></td></tr>
+            <tr><td><code>amount</code></td><td>Required; &gt;= 0; integer</td><td><code>amount must be greater than or equal to 0</code></td></tr>
+            <tr><td><code>cvv</code></td><td>Required; 3–4 characters; numeric only</td><td><code>cvv must be between 3 and 4 characters long</code></td></tr>
+            <tr><td><code>idempotency_key</code></td><td>Required; at most 255 characters</td><td><code>idempotency_key is required</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h4 style="margin-top:0;">Return All Errors at Once</h4>
+          <p style="color:var(--muted);font-size:13px;margin:0 0 10px;">
+            The validator doesn't stop at the first error; it collects all errors, reducing round trips for merchants.
+          </p>
+          <pre><code>{
+  "status": "Rejected",
+  "code": "VALIDATION_ERROR",
+  "message": "Payment request is invalid",
+  "errors": [
+    "card_number is required",
+    "currency is required",
+    "cvv is required"
+  ]
+}</code></pre>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">Expiry Semantics</h4>
+          <p style="color:var(--muted);font-size:13px;margin:0;">
+            The current implementation requires the month + year combination to be <strong>strictly later than the current month</strong>, so the current month is rejected.
+            This matches "must be in the future" in the requirements. The card industry commonly treats cards as valid until the end of the current month;
+            if business prefers industry convention, change the check to <code>isBefore</code> and update tests accordingly.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 Errors -->
+    <section id="errors">
+      <div class="section-head">
+        <div class="section-no">07</div>
+        <h2>Status &amp; Error Handling</h2>
+      </div>
+      <p class="lead">Three business statuses plus main HTTP results; 400 uses <code>Rejected</code>; 404 / 502 return no payment status.</p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <div class="icon" style="background:var(--ok-soft);color:var(--ok);">A</div>
+          <h4>Authorized</h4>
+          <p>Bank authorization succeeded. First payment is stored and returns 201; same-key replay returns 200.</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon" style="background:var(--accent-soft);color:var(--accent);">D</div>
+          <h4>Declined</h4>
+          <p>Bank declined authorization. The payment record is still stored; first request returns 201 with status Declined; same-key replay returns 200.</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon" style="background:var(--danger-soft);color:var(--danger);">R</div>
+          <h4>Rejected</h4>
+          <p>Gateway-side validation failed. No bank call, nothing persisted; returns 400.</p>
+        </div>
+      </div>
+
+      <h3>Error Response Examples</h3>
+      <div class="grid-2">
+        <div>
+          <h4>400 · Validation Failed</h4>
+          <pre><code>{
+  "status": "Rejected",
+  "code": "VALIDATION_ERROR",
+  "message": "Payment request is invalid",
+  "errors": [
+    "card_number must be between 14 and 19 characters long"
+  ]
+}</code></pre>
+        </div>
+        <div>
+          <h4>400 · Malformed Request Body</h4>
+          <pre><code>{
+  "status": "Rejected",
+  "code": "MALFORMED_REQUEST",
+  "message": "Malformed request body",
+  "errors": [
+    "request body is malformed or contains invalid field types"
+  ]
+}</code></pre>
+        </div>
+        <div>
+          <h4>404 · Payment Not Found</h4>
+          <pre><code>{
+  "code": "PAYMENT_NOT_FOUND",
+  "message": "Payment not found",
+  "errors": []
+}</code></pre>
+        </div>
+        <div>
+          <h4>502 · Bank Failure</h4>
+          <pre><code>{
+  "code": "BANK_COMMUNICATION_ERROR",
+  "message": "Unable to process payment with the acquiring bank",
+  "errors": []
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Error response structure:</strong> 400 returns
+        <code>status / code / message / errors</code>, where <code>status</code> is <code>Rejected</code>;
+        404 / 502 return only <code>code / message / errors</code> because neither is a payment result.
+        <code>errors</code> is always an array, empty when there are no field-level errors; <code>code</code> is a stable machine-readable error code.
+      </div>
+
+      <h3>Error Codes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th><code>status</code></th><th><code>code</code></th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td><code>Rejected</code></td><td><code>VALIDATION_ERROR</code> / <code>MALFORMED_REQUEST</code> / <code>INVALID_PAYMENT_ID</code></td></tr>
+            <tr><td>404</td><td>Omitted</td><td><code>PAYMENT_NOT_FOUND</code></td></tr>
+            <tr><td>502</td><td>Omitted</td><td><code>BANK_COMMUNICATION_ERROR</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 08 Bank -->
+    <section id="bank">
+      <div class="section-head">
+        <div class="section-no">08</div>
+        <h2>Bank Simulator</h2>
+      </div>
+      <p class="lead">
+        The simulator is provided by Mountebank, on port 8080, with a single route: <code>POST /payments</code>.
+        It decides its response based on the last digit of the card number.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Last Digit of Card Number</th><th>Simulator Response</th><th>Gateway Result</th></tr></thead>
+          <tbody>
+            <tr><td><code>1 / 3 / 5 / 7 / 9</code></td><td>200, <code>authorized: true</code> + random authorization code</td><td><span class="chip ok">201 Authorized</span></td></tr>
+            <tr><td><code>2 / 4 / 6 / 8</code></td><td>200, <code>authorized: false</code></td><td><span class="chip warn">201 Declined</span></td></tr>
+            <tr><td><code>0</code></td><td>503 Service Unavailable</td><td><span class="chip bad">502 Bad Gateway</span></td></tr>
+            <tr><td>Missing required fields</td><td>400 Bad Request</td><td><span class="chip bad">502</span> (not triggered by normal requests)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Bank Request Format</h3>
+      <pre><code>{
+  "card_number": "1234567890123451",
+  "expiry_date": "12/2030",
+  "currency": "GBP",
+  "amount": 1050,
+  "cvv": "123"
+}</code></pre>
+
+      <div class="callout">
+        <strong>Why does 0 return 502 instead of 503?</strong>
+        503 means "gateway itself unavailable"; 502 means "gateway is fine, but upstream bank failed".
+        The failure occurs in the bank simulator, so 502 is more accurate. This scenario is not persisted.
+      </div>
+    </section>
+
+    <!-- 09 Security -->
+    <section id="security">
+      <div class="section-head">
+        <div class="section-no">09</div>
+        <h2>Data &amp; Security</h2>
+      </div>
+      <p class="lead">Core compliance requirements for a payment gateway: never store or return the full card number and CVV.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="margin-top:0;color:var(--ok);">What Is Stored</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>Payment UUID</li>
+            <li>Status (Authorized / Declined)</li>
+            <li>Last four digits of card number (String)</li>
+            <li>Expiry month / year</li>
+            <li>Currency, amount</li>
+            <li>Bank authorization code (internal field; not exposed)</li>
+            <li>Idempotency key (internal field; not exposed)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;color:var(--danger);">What Is Not Stored / Returned</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>Full card number (PAN)</li>
+            <li>CVV</li>
+            <li>Bank authorization code and idempotency key are not included in API responses</li>
+            <li>Full card number and CVV are not written to logs</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Security Measures</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Measure</th><th>Implementation</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Hide internal fields in responses</td>
+              <td><code>PostPaymentResponse</code> / <code>GetPaymentResponse</code> do not contain <code>bankAuthorizationCode</code> / <code>idempotencyKey</code> / <code>requestFingerprint</code>; these fields exist only in <code>PaymentData</code>; POST and GET tests verify sensitive/internal fields are absent</td>
+            </tr>
+            <tr>
+              <td>Log masking</td>
+              <td><code>PostPaymentRequest.toString()</code> and <code>BankPaymentRequest.toString()</code> mask card number and CVV</td>
+            </tr>
+            <tr>
+              <td>No sensitive data persisted</td>
+              <td>Repository stores only <code>PaymentData</code>; it keeps last four digits, authorization code, idempotency key, and a request fingerprint (SHA-256); full card number and CVV are not persisted</td>
+            </tr>
+            <tr>
+              <td>Errors don't echo input</td>
+              <td>Error responses contain rule messages only, no card number / CVV</td>
+            </tr>
+            <tr>
+              <td>Strict numeric types</td>
+              <td>Disable Jackson scalar coercion; string amounts are rejected</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <strong>Non-goals:</strong> No merchant authentication, TLS, rate limiting, request signing, or audit logging.
+        These are required in production payment gateways but are out of scope for this assessment phase.
+      </div>
+    </section>
+
+    <!-- 10 Decisions -->
+    <section id="decisions">
+      <div class="section-head">
+        <div class="section-no">10</div>
+        <h2>Key Design Decisions</h2>
+      </div>
+      <p class="lead">These trade-offs define the boundaries of the current implementation and are the most frequently probed parts in code review.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Decision</th><th>Rationale</th><th>Cost / Boundary</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Last four as <code>String</code></td>
+              <td>Preserve leading zeros; e.g. <code>"0123"</code> doesn't become <code>123</code></td>
+              <td>Response field type changes from number to string</td>
+            </tr>
+            <tr>
+              <td>Expiry must be strictly later than current month</td>
+              <td>Matches "must be in the future" in the requirements</td>
+              <td>Differs from the industry convention "cards remain valid until the end of the current month"; can be made configurable</td>
+            </tr>
+            <tr>
+              <td>Inject <code>Clock</code></td>
+              <td>Production uses <code>Clock.systemDefaultZone()</code>; validator / service tests use a fixed clock; month-end boundaries are reproducible</td>
+              <td>Time zone still depends on the server default; explicitly configure a business time zone for cross-time-zone deployments</td>
+            </tr>
+            <tr>
+              <td>Hand-written validator</td>
+              <td>Cross-field expiry checks, collect all errors at once, easy to test</td>
+              <td>More code to maintain as fields grow; consider Bean Validation + custom annotations</td>
+            </tr>
+            <tr>
+              <td>Strict numeric types</td>
+              <td>Amount must be a JSON number; string amounts rejected</td>
+              <td>Numeric card numbers are still converted to String by Jackson; strictness isn't fully symmetric</td>
+            </tr>
+            <tr>
+              <td>Bank failure → 502, nothing persisted</td>
+              <td>Upstream failure isn't a payment result; avoid storing invalid records</td>
+              <td>If the bank authorized but the response was lost, a same-key retry can't hit a local record; needs bank-side idempotency or reconciliation</td>
+            </tr>
+            <tr>
+              <td>In-memory repository</td>
+              <td>The task explicitly allows test doubles; keep it simple</td>
+              <td>Lost on restart, not shared across instances, no TTL; idempotency records are lost too</td>
+            </tr>
+            <tr>
+              <td>Idempotency key + per-key lock + request fingerprint</td>
+              <td>Same key with same payload returns stored result; different payload returns 409 conflict; concurrent retries serialized; bank called at most once</td>
+              <td>Local idempotency only covers persisted results; response-lost scenarios still need bank-side idempotency / reconciliation; fingerprint is an in-process SHA-256, not a cross-system persistence contract</td>
+            </tr>
+            <tr>
+              <td>Unified error structure</td>
+              <td>400/409 return <code>status / code / message / errors</code>; 404 / 502 return <code>code / message / errors</code> only</td>
+              <td>RFC 7807 not adopted yet; error codes need long-term maintenance</td>
+            </tr>
+            <tr>
+              <td>No Luhn check</td>
+              <td>Requirements only ask for length and numeric format; simulator test card numbers may not satisfy Luhn</td>
+              <td>Production should add Luhn / BIN checks</td>
+            </tr>
+            <tr>
+              <td>Configurable currency list</td>
+              <td>Requirements only cap at 3 ISO currencies without naming which; default GBP / USD / EUR</td>
+              <td>Override via <code>payment.currencies</code> / <code>PAYMENT_CURRENCIES</code>; at most 3</td>
+            </tr>
+            <tr>
+              <td>Declined returns 201</td>
+              <td>Payment record was created; authorization result is a resource state</td>
+              <td>Some API designs prefer 200; open to discussion</td>
+            </tr>
+            <tr>
+              <td>Authorization code stored but not exposed</td>
+              <td>Useful for reconciliation without violating response field requirements</td>
+              <td>Split done: <code>PaymentData</code> holds internal fields; <code>PostPaymentResponse</code> / <code>GetPaymentResponse</code> are API-only</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11 Testing -->
+    <section id="testing">
+      <div class="section-head">
+        <div class="section-no">11</div>
+        <h2>Testing Strategy</h2>
+      </div>
+      <p class="lead">
+        Tests don't require Docker; the bank is isolated with mocks; covers validation, service orchestration, bank protocol, and HTTP endpoints.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Test Class</th><th>Count</th><th>Coverage</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>PaymentValidatorTest</code></td>
+              <td>25</td>
+              <td>Required fields, length boundaries, numeric format, expiry, idempotency key, currency configuration, multi-error aggregation</td>
+            </tr>
+            <tr>
+              <td><code>PaymentGatewayServiceTest</code></td>
+              <td>11</td>
+              <td>Authorized / Declined mapping, last-four leading zeros, bank request format, normalization, invalid requests don't call bank, idempotent replay, same-key different-payload conflict, queries</td>
+            </tr>
+            <tr>
+              <td><code>BankClientTest</code></td>
+              <td>7</td>
+              <td>Request JSON contract, authorized / declined mapping, 500 / 503, empty response, missing authorized, toString masking</td>
+            </tr>
+            <tr>
+              <td><code>PaymentGatewayControllerTest</code></td>
+              <td>15</td>
+              <td>Create / query, 200 idempotent replay, 409 idempotency conflict, 404 message, invalid UUID, missing body, string amount, Declined, 400 / 502 structure, authorization code hidden</td>
+            </tr>
+            <tr>
+              <td><strong>Total</strong></td>
+              <td><strong>58</strong></td>
+              <td><span class="chip ok">0 failures</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Running Tests</h3>
+      <pre><code>./gradlew test</code></pre>
+
+      <div class="callout">
+        <strong>JDK compatibility:</strong> The Byte Buddy version bundled with Spring Boot 3.1.5 predates newer JDKs.
+        The test task adds <code>-Dnet.bytebuddy.experimental=true</code> so Mockito tests can run on JDK 27,
+        while keeping JDK 17 compatibility.
+      </div>
+
+      <h3>Test Gaps (candidates for later hardening)</h3>
+      <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+        <li>Bank 4xx, 200 with invalid JSON, real timeout / connection failure</li>
+        <li>On bank failure, verify nothing was written to the Repository</li>
+        <li>Invalid / oversized <code>expiry_year</code>, <code>null</code> request body, unknown fields, wrong Content-Type</li>
+        <li>High-concurrency race/stress tests for same-key requests (per-key lock and basic unit coverage already exist)</li>
+        <li>Reconciliation / compensation flow when the bank processed the request but the response was lost</li>
+        <li>Coverage reports, CI, static checks (Checkstyle / Spotless)</li>
+      </ul>
+    </section>
+
+    <!-- 12 Running -->
+    <section id="running">
+      <div class="section-head">
+        <div class="section-no">12</div>
+        <h2>Running &amp; Configuration</h2>
+      </div>
+      <p class="lead">Running locally requires JDK 17 and Docker; tests don't require Docker.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="margin-top:0;">Startup Steps</h4>
+          <pre><code># 1. Start the bank simulator
+docker compose up -d
+
+# 2. Start the gateway (default 8090)
+./gradlew bootRun
+
+# 3. Swagger UI
+open http://localhost:8090/swagger-ui/index.html</code></pre>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">Example Requests</h4>
+          <pre><code>curl -X POST http://localhost:8090/payment \
+  -H "Content-Type: application/json" \
+  -d '{
+    "card_number": "1234567890123451",
+    "expiry_month": 12,
+    "expiry_year": 2030,
+    "currency": "GBP",
+    "amount": 1050,
+    "cvv": "123",
+    "idempotency_key": "merchant-order-123"
+  }'
+
+# Same request body + same idempotency_key → 200 OK, returns the same id
+curl http://localhost:8090/payment/{id}</code></pre>
+        </div>
+      </div>
+
+      <h3>Configuration</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Default</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>server.port</code></td><td><code>8090</code></td><td>Gateway port; can be overridden via environment variables</td></tr>
+            <tr><td><code>bank.url</code></td><td><code>http://localhost:8080/payments</code></td><td>Bank simulator address; supports <code>BANK_URL</code></td></tr>
+            <tr><td><code>payment.currencies</code></td><td><code>GBP,USD,EUR</code></td><td>Supported ISO currencies, at most 3; supports <code>PAYMENT_CURRENCIES</code></td></tr>
+            <tr><td>Connect timeout</td><td><code>10000 ms</code></td><td>Configured in <code>ApplicationConfiguration</code></td></tr>
+            <tr><td>Read timeout</td><td><code>10000 ms</code></td><td>Same as above</td></tr>
+            <tr><td><code>springdoc.*</code></td><td><code>true</code></td><td>Enable Swagger UI and OpenAPI documentation</td></tr>
+            <tr><td><code>allow-coercion-of-scalars</code></td><td><code>false</code></td><td>Reject scalar coercion such as string amounts</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 13 Roadmap -->
+    <section id="roadmap">
+      <div class="section-head">
+        <div class="section-no">13</div>
+        <h2>Trade-offs &amp; Production Evolution</h2>
+      </div>
+      <p class="lead">
+        The current implementation targets assessment scope and stays simple. Below are the things we would prioritize if evolution continues.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Priority</th><th>Item</th><th>Rationale</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="chip bad">P0</span></td>
+              <td>Persist idempotency records + unique constraints</td>
+              <td>Idempotency index is in memory; lost on restart or broken across multiple instances</td>
+            </tr>
+            <tr>
+              <td><span class="chip bad">P0</span></td>
+              <td>Bank-side idempotency / reconciliation after lost responses</td>
+              <td>Local idempotency only covers persisted results; if the bank processed but the response was lost, duplicate charges are still possible</td>
+            </tr>
+            <tr>
+              <td><span class="chip bad">P0</span></td>
+              <td>Real database + TTL + multi-instance sharing</td>
+              <td>In-memory Map loses data on restart; can't scale horizontally</td>
+            </tr>
+            <tr>
+              <td><span class="chip warn">P1</span></td>
+              <td>Further alignment with RFC 7807 / error-code documentation</td>
+              <td>400 already returns status / code / message / errors; 404 / 502 return code / message / errors only; not yet standard Problem Details</td>
+            </tr>
+            <tr>
+              <td><span class="chip warn">P1</span></td>
+              <td>JDK 17 toolchain / <code>options.release</code></td>
+              <td>Ensure API-level JDK 17 compatibility, not just language-level</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>Add <code>Location</code> header</td>
+              <td>Improve REST semantics; 404 message already unified as Payment not found</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>Distinguish bank 4xx / 5xx</td>
+              <td>4xx usually isn't retryable; 5xx / timeouts are the ones suited to 502</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>Strict card-number type / unknown-field policy</td>
+              <td>Numeric card numbers are still accepted; not fully consistent with strict type declarations</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>Observability: Actuator, metrics, tracing, audit logging</td>
+              <td>Production needs monitoring of bank failure rate, latency, and payment status</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>CI, coverage, Checkstyle / Spotless</td>
+              <td>Codify tests and format checks in the pipeline</td>
+            </tr>
+            <tr>
+              <td><span class="chip info">P2</span></td>
+              <td>Clean up local <code>notes</code> paths; improve commit messages</td>
+              <td>Repository hygiene and maintainability</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <strong>Most important boundary:</strong> Local idempotency keys are implemented, but "bank failure means nothing persisted" still doesn't mean "safe to retry".
+        If the bank already authorized but the response was lost on the network, there's no local record; a same-key retry will call the bank again.
+        A truly safe design needs bank-side idempotency (passing the key to an acquirer that supports deduplication), or storing in-flight / unknown
+        state and reconciling with the bank.
+      </div>
+    </section>
+
+    <!-- 14 FAQ -->
+    <section id="faq">
+      <div class="section-head">
+        <div class="section-no">14</div>
+        <h2>Design Review FAQ</h2>
+      </div>
+      <p class="lead">The questions most likely to come up in code review, with suggested angles for answering.</p>
+
+      <details>
+        <summary>Why does Declined also return 201?</summary>
+        <div class="answer">
+          <p>Because the payment record has been created; the authorization result is a status field on the resource. 201 means "resource created",
+          not "payment succeeded". If the team prefers treating Declined as a non-created result, it can change to 200,
+          but the API contract must be updated. Idempotent replay returns 200 because no new resource was created. Either way,
+          we recommend adding <code>Location: /payment/{id}</code>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How does the idempotency key work? Is retrying after a bank timeout safe?</summary>
+        <div class="answer">
+          <p><code>idempotency_key</code> is required. After the first request is persisted, a repeated request with the same key returns the stored record and
+          the same <code>id</code> (<code>200 OK</code>) without calling the bank again; only a new key creates a new payment and
+          returns <code>201 Created</code>. The service layer serializes concurrent same-key requests with per-key locks, re-checking inside the lock.</p>
+          <p>But it can't cover "bank processed, response lost": no local record, and a same-key retry will call the bank.
+          Production solutions need bank-side idempotency (passing the key to an acquirer that supports deduplication), or storing in-flight / unknown state and reconciling.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why does idempotent replay return 200, not 201?</summary>
+        <div class="answer">
+          <p><code>201 Created</code> means this request created a new resource; idempotent replay created no new payment, only returned an existing resource,
+          so <code>200 OK</code> is more accurate. New payments still return <code>201 Created</code>; both return the same
+          payment details.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why an in-memory Map instead of a database?</summary>
+        <div class="answer">
+          <p>The official README explicitly says no real storage engine is required; a test double repository from the sample code may be used.
+          <code>ConcurrentHashMap</code> is simple and thread-safe, sufficient to verify the flow. Costs: lost on restart, not shared across instances,
+          no TTL; for production, replace it with a database.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why are cards expiring in the current month rejected?</summary>
+        <div class="answer">
+          <p>The requirement says "month + year combination must be in the future"; the current month isn't the future, so it's rejected strictly.
+          The card industry commonly treats cards as valid until the end of the current month; if the business prefers industry convention, replace
+          <code>!expiry.isAfter(YearMonth.now(clock))</code> with <code>expiry.isBefore(YearMonth.now(clock))</code>,
+          and update tests and docs.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why use String for the last four digits?</summary>
+        <div class="answer">
+          <p>To preserve leading zeros. The last four digits of card number <code>1234567890120123</code> are <code>0123</code>;
+          with <code>int</code> it would become <code>123</code>, which doesn't match "Last four card digits".
+          Cost: response field type is string; API docs and tests must be updated.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why hand-write a validator instead of Bean Validation?</summary>
+        <div class="answer">
+          <p>We need cross-field checking that "month + year are in the future", and want all errors returned at once.
+          A hand-written validator is straightforward and easy to unit test; for 6 fields the cost is low. Bean Validation can do it,
+          but cross-field checks still need custom annotations; the payoff isn't obvious. Migrate when the number of fields grows.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why does a bank failure return 502, not 503?</summary>
+        <div class="answer">
+          <p>503 means the gateway itself is unavailable; 502 means the gateway is fine but upstream failed. The failure occurs at the acquirer / simulator,
+          so 502 is more accurate. The current implementation also maps bank 4xx to 502; in production it can be split:
+          5xx / timeouts → 502; 4xx → 500 / 502 marked as not retryable.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why no Luhn check?</summary>
+        <div class="answer">
+          <p>The requirements only ask for card number length 14–19 and numeric-only; no Luhn. The simulator's test card numbers may not satisfy Luhn either;
+          adding the check could break demos. Production payment gateways should add Luhn, BIN, card-network identification, etc.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How to ensure JDK 17 compatibility?</summary>
+        <div class="answer">
+          <p>Currently <code>sourceCompatibility = '17'</code> only restricts language features, not which JDK APIs can be called.
+          Safer: use a Gradle toolchain or <code>options.release = 17</code>.
+          <code>-Dnet.bytebuddy.experimental=true</code> merely lets tests run on newer JDKs;
+          it isn't a long-term compatibility solution; you can also upgrade Spring Boot / Byte Buddy.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>If you could change only three things, what would you change?</summary>
+        <div class="answer">
+          <p>First, persist idempotency records and add bank-side idempotency or reconciliation to cover lost responses; second, add
+          a JDK 17 toolchain and explicit business time-zone configuration; third, add database unique constraints, distributed locks, and observability.
+          These map to financial safety, reproducibility, and production operations.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 15 Appendix -->
+    <section id="appendix">
+      <div class="section-head">
+        <div class="section-no">15</div>
+        <h2>Appendix</h2>
+      </div>
+
+      <h3>Key Files</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>README.md</code></td><td>Running instructions, API examples, test commands</td></tr>
+            <tr><td><code>DESIGN.md</code></td><td>Design decisions, validation rules, non-goals, testing notes</td></tr>
+            <tr><td><code>docker-compose.yml</code></td><td>Starts the Mountebank bank simulator</td></tr>
+            <tr><td><code>imposters/bank_simulator.ejs</code></td><td>Simulator card-number rules and response configuration</td></tr>
+            <tr><td><code>build.gradle</code></td><td>Spring Boot 3.1.5, Java 17, test JVM args</td></tr>
+            <tr><td><code>application.properties</code></td><td>Port, bank URL, Jackson strict types, Swagger</td></tr>
+            <tr><td><code>src/main/java/.../controller</code></td><td>HTTP entry points</td></tr>
+            <tr><td><code>src/main/java/.../service</code></td><td>Payment orchestration</td></tr>
+            <tr><td><code>src/main/java/.../validation</code></td><td>Request validation</td></tr>
+            <tr><td><code>src/main/java/.../client</code></td><td>Bank protocol</td></tr>
+            <tr><td><code>src/main/java/.../repository</code></td><td>In-memory storage</td></tr>
+            <tr><td><code>src/test/java</code></td><td>56 automated tests</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Versions &amp; Results</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="margin-top:0;">Tech Stack</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>Java 17 (sourceCompatibility)</li>
+            <li>Spring Boot 3.1.5</li>
+            <li>Gradle 8.2.1</li>
+            <li>springdoc-openapi 2.2.0</li>
+            <li>JUnit 5 + Mockito + AssertJ + MockMvc</li>
+            <li>Mountebank 2.8.1 (Docker)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">Test Results</h4>
+          <ul style="margin:8px 0 0;padding-left:20px;color:#475569;font-size:13px;">
+            <li>BankClientTest: 7 / 7</li>
+            <li>PaymentGatewayControllerTest: 15 / 15</li>
+            <li>PaymentGatewayServiceTest: 11 / 11</li>
+            <li>PaymentValidatorTest: 25 / 25</li>
+            <li><strong>Total: 58 / 58, 0 failures</strong></li>
+            <li>Test command: <code>./gradlew test</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Documentation note:</strong> This page was generated from the repository's current code, README, DESIGN.md, bank simulator configuration, and test results,
+        for solution explanation and interview review preparation. If code changes later, keep this page's fields, status codes, and test counts in sync.
+      </div>
+
+      <div class="footer">
+        <span>Payment Gateway · Checkout.com Engineering Assessment</span>
+        <span>Commit 25170b9 · Spring Boot 3.1.5 · 56 tests</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<a class="top-link" href="#overview" title="Back to top">↑</a>
+
+<script>
+  // Highlight the current section in the sidebar.
+  const links = Array.from(document.querySelectorAll('.sidebar nav a'));
+  const sections = links
+    .map((link) => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+
+  if ('IntersectionObserver' in window && sections.length) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        links.forEach((link) => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+        });
+      });
+    }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+
+    sections.forEach((section) => observer.observe(section));
+  }
+</script>
+</body>
+</html>
